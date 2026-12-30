@@ -276,7 +276,7 @@ The results of individual transfers depend on timing, so we don't check them. We
 }
 ```
 
-Run it, resetting the tables between runs (drop and re-create them with the schema above):
+Run it, resetting the tables between runs: in psql, `DROP TABLE entries, transfers, accounts;`, then run the schema script above again.
 
 ```bash
 java -cp "lib/*" Ledger.java

@@ -165,21 +165,21 @@ strace -f -p $PID -e trace=accept,read,write,openat,close -s 50
 curl -s localhost:8000/index.html
 ```
 
-`-f` follows all threads, `-e trace=` shows only the calls we name, and `-s 50` prints up to 50 characters of each buffer. Here is the output, from the second request (the first one also loads time-zone data, which adds noise):
+`-f` follows all threads, `-e trace=` shows only the calls we name, and `-s 50` prints up to 50 characters of each buffer. Here is the output for the second request (the first one also loads time-zone data, which adds noise), trimmed to the lines for this request. You'll also see the JVM's own threads reading files such as `/sys/fs/cgroup/memory.max` in between; ignore them:
 
 ```
-1163  accept(5, {sa_family=AF_INET6, sin6_port=htons(33884), ...}) = 8
-1163  read(8, "GET /index.html HTTP/1.1\r\nHost: localhost:8000\r\nUs"..., 8192) = 88
-1163  openat(AT_FDCWD, "/site/index.html", O_RDONLY) = 9
-1163  read(9, "<h1>orders</h1>\n", 16384) = 16
-1163  write(8, "HTTP/1.1 200 OK\r\nDate: Wed, 30 Dec 2026 04:11:42 G"..., 163) = 163
-1163  close(9)                          = 0
-1163  write(1, "0:0:0:0:0:0:0:1 - - [30/Dec/2026:04:11:42 +0000] \""..., 82) = 82
-1163  read(8, "", 8192)                 = 0
-1163  close(8)                          = 0
+[pid  1163] accept(5, {sa_family=AF_INET6, sin6_port=htons(33884), ...}) = 8
+[pid  1163] read(8, "GET /index.html HTTP/1.1\r\nHost: localhost:8000\r\nUs"..., 8192) = 88
+[pid  1163] openat(AT_FDCWD, "/site/index.html", O_RDONLY) = 9
+[pid  1163] read(9, "<h1>orders</h1>\n", 16384) = 16
+[pid  1163] write(8, "HTTP/1.1 200 OK\r\nDate: Wed, 30 Dec 2026 04:11:42 G"..., 163) = 163
+[pid  1163] close(9)                          = 0
+[pid  1163] write(1, "0:0:0:0:0:0:0:1 - - [30/Dec/2026:04:11:42 +0000] \""..., 82) = 82
+[pid  1163] read(8, "", 8192)                 = 0
+[pid  1163] close(8)                          = 0
 ```
 
-The first column is the thread id. Read it aloud:
+`[pid 1163]` is the id of the thread that made the call. Read it aloud:
 
 1. `accept` on the listening fd 5 returns a new fd, 8, for this client.
 2. `read` from fd 8 gets the HTTP request: 88 bytes of plain text.

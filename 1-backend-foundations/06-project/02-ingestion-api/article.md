@@ -158,7 +158,23 @@ Three habits matter more than the library: log to **stdout** (the platform colle
 
 ## The server
 
-The start of `Api.java` (imports omitted):
+`Api.java` is shown in pieces through the rest of the article. Each piece after this first one is a method that goes inside the class, before its closing `}`. It starts with these imports:
+
+```java
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
+import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+```
+
+Then the class, its fields and `main`:
 
 ```java
 public class Api {
@@ -276,7 +292,32 @@ The details that make it correct:
 The obvious version, "`SELECT` the key; if it's missing, `INSERT`", fails under concurrency: two requests both see "missing" and both insert. Whenever correctness depends on "only one", let a unique constraint enforce it.
 ```
 
-`getJob` is an ordinary `SELECT` that returns the status, attempts, last error and result as JSON, or `404`.
+`getJob` is an ordinary `SELECT` that returns the status, attempts, last error and result as JSON, or `404`:
+
+```java
+static void getJob(HttpExchange ex, long id) throws Exception {
+    try (var c = pool.getConnection();
+         var ps = c.prepareStatement(
+                 "SELECT id, kind, status, attempts, last_error, result::text FROM jobs WHERE id = ?")) {
+        ps.setLong(1, id);
+        try (var rs = ps.executeQuery()) {
+            if (!rs.next()) {
+                send(ex, 404, "{\"error\":\"not found\"}");
+                return;
+            }
+            var out = JSON.createObjectNode()
+                    .put("id", rs.getLong("id"))
+                    .put("kind", rs.getString("kind"))
+                    .put("status", rs.getString("status"))
+                    .put("attempts", rs.getInt("attempts"))
+                    .put("last_error", rs.getString("last_error"));
+            String result = rs.getString("result");
+            out.set("result", result == null ? null : JSON.readTree(result));   // null becomes JSON null
+            send(ex, 200, JSON.writeValueAsString(out));
+        }
+    }
+}
+```
 
 ## One place for errors and logs
 
@@ -359,7 +400,17 @@ Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 }));
 ```
 
-`server.stop(10)` closes the listening socket, then waits until running exchanges finish, or 10 seconds pass. (`sleepMillis` is a three-line helper around `Thread.sleep`.)
+The hook goes in `main`, in place of the comment, before `server.start()`. `server.stop(10)` closes the listening socket, then waits until running exchanges finish, or 10 seconds pass. `sleepMillis` is a small helper, the last method of the class:
+
+```java
+static void sleepMillis(long ms) {
+    try {
+        Thread.sleep(ms);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+}
+```
 
 ```warn header="Shutdown hooks run concurrently, and briefly"
 All hooks start at once, on their own threads, while the rest of the program still runs, and logging frameworks may already be shutting down. Keep a hook short, log with plain `System.out`, and don't assume other components are still alive. And the JVM only runs hooks if it actually receives the signal: [Containers](info:containerize) shows a common way that goes wrong.

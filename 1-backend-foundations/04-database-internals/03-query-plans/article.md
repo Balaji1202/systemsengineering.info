@@ -2,7 +2,11 @@
 
 When a query is slow, don't guess. `EXPLAIN ANALYZE` shows you where the time went: it shows every step Postgres took, how long each one took, how many rows it produced, and how many times it ran. It turns "the query is slow" into "this one step is the problem".
 
-You've already used it in [Indexes](info:indexes) to see a sequential scan turn into an index scan. This article teaches you to read any plan: the parts of a node, the join methods, where estimates come from, and how a wrong estimate leads to a slow plan. We keep using the `internals` database with its five-million-row `orders` table and 100,000 `customers`.
+You've already used it in [Indexes](info:indexes) to see a sequential scan turn into an index scan. This article teaches you to read any plan: the parts of a node, the join methods, where estimates come from, and how a wrong estimate leads to a slow plan. We keep using the `internals` database with its five-million-row `orders` table and 100,000 `customers`. The plans below assume the `(customer_id, created_at)` index from Indexes but not the covering one, so drop that first, or Postgres will pick it and your plans will differ:
+
+```sql
+DROP INDEX IF EXISTS orders_customer_covering_idx;
+```
 
 ## Two kinds of EXPLAIN
 

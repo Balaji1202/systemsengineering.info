@@ -211,7 +211,7 @@ Read it slowly. Each piece answers one rule or one way things go wrong.
 
 ## See it work
 
-Start the server and try it with `curl`:
+Start the server in the Linux lab from [Processes, file descriptors and system calls](info:processes-syscalls) (stop the echo server first with `kill %1`: both use port 9000; and macOS's `nc` lacks the `-q` option used below). Try it with `curl`:
 
 ```bash
 java Http.java &

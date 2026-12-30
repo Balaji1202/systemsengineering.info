@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 
 public class Charges {
-    static final String URL = "jdbc:postgresql://localhost:5432/shop";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/shop");
 
     record Charge(long id, String orderId, long amountCents, boolean replayed) {}
 

@@ -63,7 +63,7 @@ A **partial index** on `run_at` covering only rows whose status is `queued` or `
 
 ### 5. Architecture
 
-Clients call the API, and the API writes to Postgres. Workers poll Postgres, claim a job with `FOR UPDATE SKIP LOCKED`, take a time-limited **lease** on it, run the handler, and write the result. Prometheus scrapes both the API and the workers.
+Clients call the API, and the API writes to Postgres. Workers poll Postgres, claim a job with `FOR UPDATE SKIP LOCKED`, take a time-limited **lease** on it, run the handler, and write the result. Prometheus, a monitoring server, regularly fetches ("scrapes") metrics from both the API and the workers; [Observability](info:observability-red) sets it up.
 
 ![Architecture of the task scheduler](capstone-rfc-architecture.svg)
 

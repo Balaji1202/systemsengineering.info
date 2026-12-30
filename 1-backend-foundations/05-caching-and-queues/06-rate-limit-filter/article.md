@@ -148,7 +148,7 @@ key B, 10 at once       : {200=10}
 key A, 20 more after 1 s: {200=11, 429=9}
 ```
 
-The burst of 100 got exactly the bucket's capacity, 20. Key B has its own bucket, so key A's exhaustion didn't touch it. A second later, about 10 tokens had refilled, plus one while the 20 requests were in flight. Runs vary by a token or so.
+The burst of 100 got exactly the bucket's capacity, 20. Key B has its own bucket, so key A's exhaustion didn't touch it. A second later, about 10 tokens had refilled, plus one while the 20 requests were in flight. Runs vary: the bucket refills at 10 tokens a second while the 100 requests are still arriving, so if opening 100 connections takes your machine most of a second (a cold JVM, Docker on macOS), you'll see up to about 30 allowed instead of 20.
 
 ### The failure policy, measured
 

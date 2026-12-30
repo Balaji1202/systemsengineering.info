@@ -2,7 +2,7 @@
 
 Think of a chat app, a live dashboard, or a page that streams an AI model's answer. Every open browser tab holds a **long-lived connection** to your servers, a WebSocket or an event stream, and most of the time nothing travels over it. A product with 100,000 users online needs servers that can hold 100,000 open connections, most of them idle.
 
-In the late 1990s servers couldn't, and the challenge got a name: the **C10k problem**, handling ten thousand concurrent connections on one machine. The answer is the foundation of nginx, Node, Netty, Go and Java's virtual threads. This article takes a Java echo server through three designs, hold 10,000 connections against each, and then push it past its limits to see how it fails.
+In the late 1990s servers couldn't, and the challenge got a name: the **C10k problem**, handling ten thousand concurrent connections on one machine. The answer is the foundation of nginx, Node, Netty, Go and Java's virtual threads. This article takes a Java echo server through three designs, holds 10,000 connections against each, and then pushes it past its limits to see how it fails.
 
 ## Why the obvious design struggles
 
@@ -22,7 +22,7 @@ The better design is one thread, or a few, that watches **all** connections and 
 - **`poll`**: removes the 1,024 limit, but still scans everything on every call.
 - **`epoll`**: you register descriptors with the kernel once (`epoll_ctl`), then call `epoll_wait`, which returns **only the ready ones**. Cost grows with activity, not with the number of open connections. 100,000 idle connections cost almost nothing per call.
 
-macOS and the BSDs have the same idea in `kqueue`; Windows has IOCP. Java's `Selector` uses `epoll` on Linux and `kqueue` on macOS. You already saw one: the `anon_inode:[eventpoll]` file descriptor inside `jwebserver` in [Processes, file descriptors and system calls](info:processes-syscalls), and the `epoll_ctl` calls in its `strace`.
+macOS and the BSDs have the same idea in `kqueue`; Windows has IOCP. Java's `Selector` uses `epoll` on Linux and `kqueue` on macOS. You already saw one: the `anon_inode:[eventpoll]` file descriptor inside `jwebserver` in [Processes, file descriptors and system calls](info:processes-syscalls). (Our `strace` there showed only five calls; without the `-e trace=` filter you'd also see its `epoll_ctl` and `epoll_wait` calls.)
 
 So the answer to C10k wasn't faster threads. It was to stop dedicating a thread to a connection that's only waiting.
 
@@ -158,7 +158,7 @@ public class Hold {
 }
 ```
 
-In the Linux lab, compile everything once with `javac -d out *.java`, start one server with `java -Xmx512m -cp out ThreadServer` (or `ThreadServer virtual`, or `NioServer`), and run `java -cp out Hold 10000 8000` against it. While the client holds its connections, sample the server with the PID it printed:
+In the Linux lab, compile everything once with `javac -d out *.java`, start one server with `java -Xmx512m -cp out ThreadServer` (or `ThreadServer virtual`, or `NioServer`), and run `java -cp out Hold 10000 8000` against it. While the client holds its connections, sample the server from a second terminal, after setting `PID` to the number it printed (`PID=1234`):
 
 ```bash
 ls /proc/$PID/task | wc -l          # threads
@@ -197,7 +197,7 @@ Platform threads add their own limits: thread stacks (`-Xss`) and the kernel's c
 
 ## The client runs out
 
-In a shell with a lower limit, the client fails first:
+Keep a server running (`NioServer` is fine; its own limit is the default). In a shell with a lower limit, the client fails first:
 
 ```bash
 ulimit -n 1024
@@ -213,7 +213,7 @@ holding 1019 connections open
 
 ## The server runs out
 
-Now limit the server instead. Start the virtual-thread server in a restricted shell, and hold 3,000 connections from a normal one:
+Now limit the server instead. Stop the server you left running, then start the virtual-thread server in a restricted shell, and hold 3,000 connections from a normal one:
 
 ```bash
 bash -c 'ulimit -n 1024; exec java -cp out ThreadServer virtual' &
@@ -271,7 +271,7 @@ public class SafeServer {
 }
 ```
 
-Run the same experiment against it:
+Stop the crashed server's shell job if it's still listed (`jobs`), then run the same experiment against this one:
 
 ```bash
 bash -c 'ulimit -n 1024; exec java -cp out SafeServer' &

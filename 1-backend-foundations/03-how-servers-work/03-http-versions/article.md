@@ -176,9 +176,10 @@ Beyond that ceiling, requests queue for a connection, latency climbs, callers ti
 
 ### See pool exhaustion
 
-A pool is, at heart, a counter of available connections. We can model one with a `Semaphore` that has as many permits as the pool has connections. Restart the server with a 500 ms delay:
+A pool is, at heart, a counter of available connections. We can model one with a `Semaphore` that has as many permits as the pool has connections. Restart the server with a 500 ms delay. `kill %1` stops the copy you started in the background earlier (`%1` is the shell's job number for it):
 
 ```bash
+kill %1
 java OkServer.java 500 &
 ```
 

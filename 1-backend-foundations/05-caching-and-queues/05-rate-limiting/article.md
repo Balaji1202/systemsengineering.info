@@ -22,7 +22,9 @@ Two decisions come before any algorithm.
 
 ## Three limiters in Redis
 
-The limiter must work across every instance of your service, so its state lives in [Redis](info:redis). Here are the first three algorithms, for a limit of 10 requests per second:
+The limiter must work across every instance of your service, so its state lives in [Redis](info:redis). Here are the first three algorithms, for a limit of 10 requests per second.
+
+Two of them are written as **Lua scripts**, small programs in the Lua language that Redis runs itself. Jedis's `eval(script, keys, args)` sends one, and Redis runs it from start to finish as if it were a single command; why that matters is the next section. You only need a little Lua to read them: `local` declares a variable, `redis.call('ZCARD', key)` runs a Redis command, `KEYS[1]` is the first key name passed from Java and `ARGV[1]` the first other argument (Lua counts from 1), and `--` starts a comment.
 
 ```java
 import redis.clients.jedis.Jedis;

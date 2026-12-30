@@ -37,6 +37,8 @@ static Connection connect() throws SQLException {
 }
 ```
 
+If you published PostgreSQL on a different port in [Setup](info:setup#when-it-doesnt-work), set the `DB_URL` variable instead of editing every example: `export DB_URL=jdbc:postgresql://localhost:55432/shop`.
+
 `DriverManager` opens a brand-new database connection on every call, which takes several milliseconds and a new server process. That's fine for these scripts; a service uses a [connection pool](https://balaji1202.github.io/java.info/connection-pool.html) instead, and [Connection pooling](info:connection-pooling) looks at sizing one.
 
 ## Reading rows into records

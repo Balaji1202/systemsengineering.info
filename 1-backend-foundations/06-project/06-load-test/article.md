@@ -99,6 +99,8 @@ public class LoadGen {
 
 The two lines that matter are marked. `intended` is the schedule, and latency is measured from it: if the generator itself falls behind, that delay counts against the server too, as it would for real users. `sendAsync` means the loop never waits for responses. "Achieved" is requests divided by the time until the last response arrived.
 
+Run it with the target, the rate per second and the duration in seconds: `java LoadGen.java http://localhost:8080/jobs 1500 5`. To warm the API up, run it once for 20 seconds first and ignore that output.
+
 ## The test conditions
 
 Everything below ran on one laptop (Apple M5, 10 cores), with Postgres 18 in Docker Desktop, the API on the host, and the load generator on the same machine, competing with them for CPU. Other workloads were running too. **Treat absolute numbers as indicative of this setup only.** What carries over is the *shape* of the results, and you should reproduce them on your own machine.

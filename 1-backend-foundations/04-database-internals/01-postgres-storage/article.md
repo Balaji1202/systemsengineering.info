@@ -172,7 +172,7 @@ Same number of rows, twice the size: every row now exists twice, once live and o
 
 ### A long transaction stops VACUUM
 
-VACUUM may only remove a version that *no* snapshot can still see. A transaction that stays open keeps its snapshot, and with it every version that was alive when it started. In one psql session, open a transaction and leave it:
+VACUUM may only remove a version that *no* snapshot can still see. A transaction that stays open keeps its snapshot, and with it every version that was alive when it started. In one psql session, open a transaction and leave it. (`REPEATABLE READ` makes the transaction keep the snapshot from its first query until it ends; [Isolation levels](info:isolation) explains the options.)
 
 ```sql
 BEGIN ISOLATION LEVEL REPEATABLE READ;

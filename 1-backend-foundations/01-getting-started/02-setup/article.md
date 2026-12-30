@@ -265,7 +265,7 @@ If one of the services isn't running, you get `java.net.ConnectException: Connec
 | What you see | Likely cause | Fix |
 |---|---|---|
 | `Cannot connect to the Docker daemon` | Docker isn't running. | Start Docker Desktop or your runtime. |
-| `Bind for 127.0.0.1:5432 failed: port is already allocated` | Another PostgreSQL (or another container) is using the port. | Stop it, or publish a different port, such as `-p 127.0.0.1:55432:5432`, and connect to that port instead. |
+| `Bind for 127.0.0.1:5432 failed: port is already allocated` | Another PostgreSQL (or another container) is using the port. | Stop it, or publish a different port, such as `-p 127.0.0.1:55432:5432`, and use that port instead: in `Preflight`, and later in the `DB_URL` variable the Java examples read. |
 | `Conflict. The container name "/se-postgres" is already in use` | The container exists from an earlier run. | `docker start se-postgres`, or `docker rm -f se-postgres` and run again. |
 | `password authentication failed for user "postgres"` | The volume was created with a different password. | See the warning about the password above. |
 | `Connection refused` in `Preflight` | The container isn't running or the port differs. | `docker ps`, then `docker start ...` or fix the port. |

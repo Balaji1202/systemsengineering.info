@@ -94,7 +94,7 @@ public class CrashTest {
 
 ## Pull the plug
 
-Reset the ledger tables, then use two terminals. In the first, start eight seconds of load:
+Reset the ledger tables as in [the ledger](info:ledger), then use two terminals. In the first, start eight seconds of load:
 
 ```bash
 java -cp "lib/*" CrashTest.java load 8
@@ -106,7 +106,7 @@ In the second, about four seconds later, kill the database and start it again:
 docker kill se-postgres && sleep 1 && docker start se-postgres
 ```
 
-`docker kill` sends `SIGKILL` to every process in the container: no shutdown, no flushing, no cleanup. The data volume survives, so `docker start` brings up the same database. Watch it recover with `docker logs se-postgres` (timestamps trimmed):
+`docker kill` sends `SIGKILL` to every process in the container: no shutdown, no flushing, no cleanup. The data volume survives, so `docker start` brings up the same database. Watch it recover in the server's log. The log also holds one error line per transfer refused for insufficient funds, so filter it: `docker logs se-postgres 2>&1 | grep -A8 'was interrupted'`. If the container has crashed before, the last match is this crash. Timestamps trimmed:
 
 ```
 LOG:  database system was interrupted; last known up at 2026-12-30 04:14:39 UTC

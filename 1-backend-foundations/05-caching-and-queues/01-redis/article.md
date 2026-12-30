@@ -24,7 +24,7 @@ That single design has two big consequences.
 
 ### Every command is atomic
 
-No two commands overlap, so each one is **atomic**. `INCR hits` reads the number, adds one and writes it back, and no other client can sneak in between. Compare that with reading the value in one command and writing it in another. Here 50 threads each add 1 to two counters, 100 times, once with `INCR` and once with `GET` followed by `SET`:
+No two commands overlap, so each one is **atomic**. `INCR hits` reads the number, adds one and writes it back, and no other client can sneak in between. Compare that with reading the value in one command and writing it in another. Here 50 threads each add 1 to two counters, 100 times, once with `INCR` and once with `GET` followed by `SET`. The program uses Jedis, a Java client for Redis; [Jedis](info:redis#jedis) below shows how to add it and run the examples:
 
 ```java
 import redis.clients.jedis.JedisPool;
@@ -234,6 +234,7 @@ public class Eviction {
         String policy = args[0];                                  // allkeys-lru or noeviction
         try (var redis = new Jedis("localhost", 6380)) {
             redis.flushAll();
+            redis.configResetStat();                              // zero evicted_keys from an earlier run
             redis.configSet("maxmemory", "10mb");
             redis.configSet("maxmemory-policy", policy);
             String value = "v".repeat(100);

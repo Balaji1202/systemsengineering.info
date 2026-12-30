@@ -22,12 +22,12 @@ A server has to deal with many clients at the same time. There are three basic m
 
 ## How an event loop works
 
-Node runs your JavaScript on one thread. When your code asks for something slow, such as reading from a socket, Node doesn't wait. It asks the kernel to say when the socket is ready, registers a callback, and goes back to the loop. When data arrives, the callback runs as soon as the thread is free. The kernel mechanism behind "tell me which sockets are ready" is `epoll` on Linux; the `eventpoll` file descriptor you saw inside `jwebserver` was one. [The C10k problem](info:c10k) looks at it closely.
+Node.js, the JavaScript server runtime, is the best-known event loop: it runs your code on one thread. When your code asks for something slow, such as reading from a socket, Node doesn't wait. It asks the kernel to say when the socket is ready, registers a callback, and goes back to the loop. When data arrives, the callback runs as soon as the thread is free. The kernel mechanism behind "tell me which sockets are ready" is `epoll` on Linux; the `eventpoll` file descriptor you saw inside `jwebserver` was one. [The C10k problem](info:c10k) looks at it closely.
 
-The most common misunderstanding: **`async` and `await` don't move CPU work anywhere.** They let the thread do other things while it *waits for I/O*. A function that computes for 3 seconds blocks the thread for 3 seconds, `async` or not. Things that quietly block an event loop:
+The most common misunderstanding: **asynchronous code doesn't move CPU work anywhere.** A callback, a `CompletableFuture` stage, or JavaScript's `async`/`await` lets the thread do other things while it *waits for I/O*. A callback that computes for 3 seconds blocks the loop's thread for 3 seconds, however it's written. Things that quietly block an event loop:
 
 - parsing or serializing a very large JSON document,
-- synchronous file calls (`readFileSync`) in a request path,
+- blocking calls in a request path: reading a file, a JDBC query, a `Thread.sleep`,
 - a regular expression with catastrophic backtracking (an attack called ReDoS),
 - password hashing, large sorts, big loops,
 - server-side rendering of a big page, which is CPU work even though it looks like "just rendering".
@@ -122,10 +122,10 @@ Java's [virtual threads](https://balaji1202.github.io/java.info/virtual-threads.
 
 Virtual threads help when threads *wait*. They don't help when threads *compute*. The JVM runs virtual threads on a small pool of carriers, by default one per CPU core, and a virtual thread that computes keeps its carrier busy until it blocks or finishes.
 
-This lab container has 10 cores (`nproc` prints 10). Send 10 reports at once, then a health check:
+Find out how many cores the lab container has with `nproc` (10 here; yours may differ). Send that many reports at once, then a health check:
 
 ```bash
-for i in $(seq 10); do curl -s -o /dev/null localhost:3000/report & done
+for i in $(seq $(nproc)); do curl -s -o /dev/null localhost:3000/report & done
 sleep 0.5; time curl -s localhost:3000/health
 ```
 
@@ -155,7 +155,7 @@ Most real Java services mix them: a framework accepts connections with a few eve
 ## Summary
 
 - Processes isolate, threads share memory, event loops serve many connections on one thread. Each has a failure mode: weight, races, and blocking.
-- `async`/`await` frees a thread while it waits for I/O; it does nothing for CPU work.
+- Asynchronous code frees a thread while it waits for I/O; it does nothing for CPU work.
 - The JDK `HttpServer` without an executor runs every handler on its single dispatcher thread: one slow handler stalls every request.
 - Virtual threads make thread-per-request cheap for I/O-bound work.
 - CPU-bound work on virtual threads can occupy every carrier; give it a separate, bounded pool of platform threads.

@@ -1,6 +1,6 @@
 # Window functions
 
-`GROUP BY` answers questions like "total revenue per customer", but it collapses each group into one row: you lose the individual orders. Many real questions need both. "Show each order **and** the customer's running total so far." "Show each customer's **latest** order." "How many days since this customer's **previous** order?" In JavaScript you'd loop over a sorted array and keep a variable from the previous iteration.
+`GROUP BY` answers questions like "total revenue per customer", but it collapses each group into one row: you lose the individual orders. Many real questions need both. "Show each order **and** the customer's running total so far." "Show each customer's **latest** order." "How many days since this customer's **previous** order?" In Java you'd loop over a sorted list and keep a variable from the previous iteration.
 
 **Window functions** do this in SQL. They compute a value over a set of rows related to the current row (its **window**) without merging those rows together. This article uses the shop database from [SELECT basics](info:select-basics) and builds on [Aggregation](info:aggregation) and [CTEs](info:subqueries-ctes).
 

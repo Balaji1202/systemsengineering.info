@@ -76,7 +76,20 @@ public class Anomalies {
 }
 ```
 
-Put the PostgreSQL driver in `lib` as in [SQL from Java](info:sql-from-java), and run it with `java -cp "lib/*" Anomalies.java`. Concatenating values into SQL, as some methods below do, is fine for numbers the program itself computed; anything from outside belongs in a `PreparedStatement` parameter.
+Paste each method below into the class as you read, and give it a `main` that calls them at the levels shown in the outputs:
+
+```java
+public static void main(String[] args) throws SQLException {
+    nonRepeatableRead(Connection.TRANSACTION_READ_COMMITTED, "READ COMMITTED");
+    nonRepeatableRead(Connection.TRANSACTION_REPEATABLE_READ, "REPEATABLE READ");
+    lostUpdate(Connection.TRANSACTION_READ_COMMITTED, "READ COMMITTED");
+    lostUpdate(Connection.TRANSACTION_REPEATABLE_READ, "REPEATABLE READ");
+    writeSkew(Connection.TRANSACTION_REPEATABLE_READ, "REPEATABLE READ");
+    writeSkew(Connection.TRANSACTION_SERIALIZABLE, "SERIALIZABLE");
+}
+```
+
+`writeSkew` needs the `on_call` table from its section; create it in psql before the first run. Put the PostgreSQL driver in `lib` as in [SQL from Java](info:sql-from-java), and run the program with `java -cp "lib/*" Anomalies.java`. Concatenating values into SQL, as some methods below do, is fine for numbers the program itself computed; anything from outside belongs in a `PreparedStatement` parameter.
 
 ### Non-repeatable read
 

@@ -54,7 +54,7 @@ import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class JobWorker {
-    static final String URL = "jdbc:postgresql://localhost:5432/shop";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/shop");
     static final double LEASE_SECONDS = 2;          // short, for the experiment; minutes in production
     static final long BASE_BACKOFF_MS = 100, MAX_BACKOFF_MS = 2_000;
     static final int MAX_ATTEMPTS = 5;
@@ -294,7 +294,7 @@ shutdown: workers drained
 exit code 143
 ```
 
-Then look at the table:
+The point is to stop it mid-run. Your machine may get through the jobs faster than ours did; if the table below shows no `running` jobs, seed again and try a shorter sleep, such as 1.5 seconds. Then look at the table:
 
 ```sql
 SELECT status, count(*) FROM jobs GROUP BY status ORDER BY status;

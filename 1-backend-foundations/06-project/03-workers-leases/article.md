@@ -1,6 +1,6 @@
 # Workers, leases and fencing tokens
 
-A WebSocket connection sends **heartbeat** pings so each side can tell the other is still there: silence means the peer is probably gone. An access token has an **expiry**, and your app refreshes it before it lapses. Both ideas come together in this article.
+Long-lived connections often send **heartbeat** messages so each side can tell the other is still there: silence means the peer is probably gone. Login sessions and access tokens have an **expiry**, and stay valid only if they're renewed in time. Both ideas come together in this article.
 
 In a distributed system you can never be sure a machine has died, only that you haven't heard from it lately. So work is handed out for a limited time, a **lease**, and the holder keeps renewing it. If the renewals stop, the lease expires and the work goes to someone else.
 
@@ -39,7 +39,53 @@ static void slotLoop() {
 }
 ```
 
-`main` starts `SLOTS` of these and registers a shutdown hook that sets `stopping` and joins the slot threads: on `SIGTERM` a worker stops claiming but **finishes the jobs it holds**, the same graceful shutdown as the API's. `Db.java` and `Log.java` are shared with the API.
+`main` starts `SLOTS` of these and registers a shutdown hook that sets `stopping` and joins the slot threads: on `SIGTERM` a worker stops claiming but **finishes the jobs it holds**, the same graceful shutdown as the API's. `Db.java` and `Log.java` are shared with the API. Here is the frame of `Worker.java`; the fields and `slotLoop` above, and the methods in the rest of this article, go inside the class:
+
+```java
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class Worker {
+    static final ObjectMapper JSON = new ObjectMapper();
+    static HikariDataSource pool;
+
+    public static void main(String[] args) throws InterruptedException {
+        pool = Db.pool("worker");
+        var slots = new ArrayList<Thread>();
+        for (int i = 0; i < SLOTS; i++) {
+            slots.add(Thread.ofVirtual().start(Worker::slotLoop));
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Log.info("worker draining", "worker", NAME);
+            stopping.set(true);                       // slots stop claiming new jobs
+            for (Thread t : slots) {
+                try { t.join(); } catch (InterruptedException e) { return; }
+            }
+            pool.close();
+            Log.info("worker stopped cleanly", "worker", NAME);
+        }));
+        Log.info("worker started", "worker", NAME, "slots", SLOTS, "lease_s", LEASE_SECONDS);
+        for (Thread t : slots) t.join();              // virtual threads don't keep the JVM alive; main must wait
+    }
+
+    static String env(String name, String fallback) {
+        return System.getenv().getOrDefault(name, fallback);
+    }
+
+    static void sleepQuietly(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    // ... the fields, slotLoop, and the methods below ...
+}
+```
 
 Every worker needs a name that's unique across the whole fleet, because the name goes into the database as the lease owner. A random suffix guarantees that. (A process id doesn't: in [containers](info:containerize) every worker is process 1.)
 
@@ -226,7 +272,26 @@ static String fail(Job job, String error) throws SQLException {
 }
 ```
 
-`run` logs `job succeeded`, `stale worker rejected: result discarded` (when `succeed` returns `false`), or `job failed` with the new status.
+The end of `run`, in place of its comment, records the outcome through these fenced writes and logs `job succeeded`, `stale worker rejected: result discarded` (when the fence refuses the write), or `job failed` with the new status:
+
+```java
+    try {
+        if (error == null && succeed(job, result)) {
+            Log.info("job succeeded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+        } else if (error == null) {
+            Log.warn("stale worker rejected: result discarded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+        } else {
+            String status = fail(job, error);
+            if (status == null) {
+                Log.warn("stale worker rejected: result discarded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+            } else {
+                Log.info("job failed", "worker", NAME, "job", job.id(), "attempt", job.attempt(), "status", status, "error", error);
+            }
+        }
+    } catch (SQLException e) {
+        Log.error("could not record outcome", "worker", NAME, "job", job.id(), "error", e.toString());
+    }
+```
 
 ### The handlers
 

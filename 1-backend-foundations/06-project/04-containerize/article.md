@@ -40,7 +40,7 @@ target/
 
 What each choice buys:
 
-- **`pom.xml` is copied and resolved before the source.** Docker caches each layer and rebuilds from the first one that changed. Dependencies change rarely, so after a code change the slow download layer is reused. It's the same reason a Node Dockerfile copies `package.json` before the source.
+- **`pom.xml` is copied and resolved before the source.** Docker caches each layer and rebuilds from the first one that changed. Dependencies change rarely, so after a code change the slow download layer is reused.
 - **A JRE in the final stage.** No compiler, no Maven, no source code in production.
 - **A non-root user.** A compromised process has fewer powers.
 - **`-XX:+ExitOnOutOfMemoryError`.** After an `OutOfMemoryError` the JVM's state is unreliable. Exiting lets the platform start a clean instance instead of keeping a half-dead one.

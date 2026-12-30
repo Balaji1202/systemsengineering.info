@@ -52,7 +52,7 @@ EXPLAIN (ANALYZE) SELECT * FROM orders WHERE customer_id = 4242;
  Execution Time: 40.170 ms
 ```
 
-`Seq Scan` means "read the whole table". `Parallel` and `Gather` mean three processes split it and combine their results (the `rows` and `Rows Removed` numbers are per process). Between them they examined five million rows to return 53. On a laptop, a typical run takes about 40 ms, and that's with the whole table cached in memory. Every customer page load would pay it.
+(Postgres 18 also prints `Buffers:` and `Planning` lines with every `ANALYZE`; they're left out here until we need them.) `Seq Scan` means "read the whole table". `Parallel` and `Gather` mean three processes split it and combine their results (the `rows` and `Rows Removed` numbers are per process). Between them they examined five million rows to return 53. On a laptop, a typical run takes about 40 ms, and that's with the whole table cached in memory. Every customer page load would pay it.
 
 ## With an index
 
