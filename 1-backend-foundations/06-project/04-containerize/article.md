@@ -8,6 +8,68 @@ java.info covers the basics: [Docker for Java applications](https://balaji1202.g
 
 ## A multi-stage Dockerfile
 
+The image is built from the scheduler project as it stands after [the workers](info:workers-leases):
+
+```
+scheduler/
+├── Dockerfile
+├── .dockerignore
+├── compose.yaml
+├── pom.xml
+├── schema.sql
+└── src/main/java/
+    ├── Api.java
+    ├── Db.java
+    ├── Log.java
+    └── Worker.java
+```
+
+[The ingestion API](info:ingestion-api) showed only the properties and dependencies of `pom.xml`. Maven needs the whole file, with the project's coordinates around them:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>info.systemsengineering</groupId>
+    <artifactId>scheduler</artifactId>
+    <version>1.0</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.15</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>7.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.23.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+    </dependencies>
+</project>
+```
+
+`<packaging>jar</packaging>` makes `mvn package` compile `src/main/java` into `target/classes`. The Dockerfile copies those classes and the dependency jars, not the jar itself:
+
 ```dockerfile
 # ---- stage 1: build with Maven and the full JDK
 FROM maven:3.9-eclipse-temurin-25 AS build

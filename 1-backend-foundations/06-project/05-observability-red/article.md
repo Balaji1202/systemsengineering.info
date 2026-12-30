@@ -130,6 +130,8 @@ final class Metrics {
 
 ## Instrumenting the API
 
+The changes in the rest of this article are pieces of `Api.java` and `Worker.java`; [the whole program](#the-whole-program) near the end shows both files complete.
+
 Every request already passes through `wrap` from [the ingestion API](info:ingestion-api), so RED needs two lines there, in the `finally` block:
 
 ```java
@@ -160,13 +162,17 @@ http_requests_total{route="/jobs",code="400"} 1
 http_requests_total{route="/jobs/{id}",code="200"} 1
 http_requests_total{route="/jobs/{id}",code="404"} 1
 # TYPE http_request_duration_seconds histogram
-http_request_duration_seconds_sum{route="/jobs"} 0.049434583000000004
+http_request_duration_seconds_sum{route="/jobs"} 0.058091167000000006
 http_request_duration_seconds_count{route="/jobs"} 7
-http_request_duration_seconds_sum{route="/jobs/{id}"} 0.002303667
+http_request_duration_seconds_sum{route="/jobs/{id}"} 0.002666249
 http_request_duration_seconds_count{route="/jobs/{id}"} 2
+# TYPE jobs_oldest_ready_age_seconds gauge
+jobs_oldest_ready_age_seconds 0.096034
+# TYPE jobs_ready gauge
+jobs_ready 6.0
 ```
 
-(Six `201`s: one more create came from a test with a `traceparent` header, below.)
+(Six `201`s: one more create came from a test with a `traceparent` header, below. The two gauges come from [the queue](#queue-gauges-the-metrics-users-feel), and no worker was running yet, so all six jobs were waiting.)
 
 ### Cardinality
 
@@ -194,7 +200,7 @@ static void startMetricsServer(int port) throws IOException {
 }
 ```
 
-At the end of `run`, it counts each job by outcome (`succeeded`, `retried`, `dead`, or `stale` when the fence rejected it) and records how long it took:
+At the end of `run`, it counts each job by outcome (`succeeded`, `retried`, `dead`, `stale` when the fence rejected it, or `unrecorded` when the database couldn't be reached) and records how long it took:
 
 ```java
 String kind = KINDS.contains(job.kind()) ? job.kind() : "unknown";   // bounded label values
@@ -228,21 +234,22 @@ We started one worker with only **2 slots** and sent about 8 jobs per second, ea
 
 ```
 t=3 s    jobs_ready 17   oldest 2.2 s
-t=6 s    jobs_ready 34   oldest 4.5 s
-t=9 s    jobs_ready 51   oldest 6.7 s
-t=12 s   jobs_ready 68   oldest 8.9 s
+t=6 s    jobs_ready 33   oldest 4.4 s
+t=9 s    jobs_ready 50   oldest 6.6 s
+t=12 s   jobs_ready 66   oldest 8.9 s
          -- start a second worker with 8 slots --
-+3 s     jobs_ready 61   oldest 7.9 s
-+6 s     jobs_ready 54   oldest 7.0 s
-+9 s     jobs_ready 47   oldest 6.1 s
-+12 s    jobs_ready 35   oldest 5.2 s     (submissions stop around here)
-+15 s    jobs_ready  5   oldest 4.3 s
-+18 s    jobs_ready  0   oldest 0 s
+t=15 s   jobs_ready 59   oldest 7.8 s
+t=18 s   jobs_ready 51   oldest 6.8 s
+t=21 s   jobs_ready 43   oldest 5.8 s
+t=24 s   jobs_ready 36   oldest 4.8 s
+t=27 s   jobs_ready 28   oldest 3.8 s
+t=30 s   jobs_ready 16   oldest 2.7 s     (submissions stop here)
+t=33 s   jobs_ready  0   oldest 0 s
 ```
 
 The backlog grew by about 6 jobs per second: arrivals minus the capacity of 2. With 10 slots in total, capacity just beat arrivals, and the backlog shrank slowly; once submissions stopped, it drained at full speed.
 
-Now the important part. During the whole outage, `POST /jobs` stayed fast: 169 of the 179 requests to that route took under 5 ms. **An API-latency dashboard would have been green** while users waited longer and longer for their jobs. Queue depth and, above all, the age of the oldest waiting job are the metrics that show it.
+Now the important part. During the whole outage, `POST /jobs` stayed fast: 216 of the 220 requests to that route took under 5 ms. **An API-latency dashboard would have been green** while users waited longer and longer for their jobs. Queue depth and, above all, the age of the oldest waiting job are the metrics that show it.
 
 ## Asking Prometheus
 
@@ -266,12 +273,14 @@ docker run -d --name se-prometheus -p 127.0.0.1:9090:9090 \
     -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.17.0
 ```
 
-(`host.docker.internal` reaches your machine from inside Docker Desktop's containers; on Linux add `--add-host=host.docker.internal:host-gateway`.) Open `localhost:9090` and try the RED queries in **PromQL**, Prometheus's query language. We sent about 50 requests per second for a minute, one in ten of them invalid:
+(`host.docker.internal` reaches your machine from inside Docker Desktop's containers; on Linux add `--add-host=host.docker.internal:host-gateway`.) Open `localhost:9090` and try the RED queries in **PromQL**, Prometheus's query language. We sent 50 requests per second for a minute, one in ten of them invalid. A typical run on a laptop:
 
 ```
 # Rate: requests per second, per route
 sum by (route) (rate(http_requests_total[1m]))
-    -> {route="/jobs"} 45.8
+    -> {route="/jobs"} 50
+       {route="/metrics"} 0.2        (Prometheus itself: one scrape every 5 s)
+       {route="/jobs/{id}"} 0        (no reads in the last minute)
 
 # Errors: the fraction of requests that failed with 4xx or 5xx
 sum(rate(http_requests_total{code=~"4..|5.."}[1m])) / sum(rate(http_requests_total[1m]))
@@ -279,13 +288,13 @@ sum(rate(http_requests_total{code=~"4..|5.."}[1m])) / sum(rate(http_requests_tot
 
 # Duration: p99 per route, estimated from the buckets
 histogram_quantile(0.99, sum by (le, route) (rate(http_request_duration_seconds_bucket[1m])))
-    -> {route="/jobs"} 0.0124        (12.4 ms)
+    -> {route="/jobs"} 0.00498        (5.0 ms)
 ```
 
 Those three queries are a RED dashboard. Two things surprised us:
 
 - The 5xx-only version of the error query returned **no data at all**, not zero, because no `code="5xx"` series existed yet. Alerts on such a query never fire, but dashboards show a gap. Append `or vector(0)` where you need a number.
-- The histogram's percentile is an **estimate** within a bucket: with our buckets, "12.4 ms" means "somewhere between 10 and 25 ms, interpolated". Choose bucket boundaries around the numbers you care about, such as your latency goal.
+- The histogram's percentile is an **estimate** within a bucket. Almost every request fell into our first bucket, 5 ms or less, so "5.0 ms" only means "somewhere up to 5 ms", interpolated; the true p99 could be 2 ms. Choose bucket boundaries around the numbers you care about, such as your latency goal.
 
 ```smart header="Aggregate buckets, never percentiles"
 With three API instances, you can't average their three p99s: the result isn't the p99 of anything. Because histograms export bucket counts, Prometheus adds the buckets of all instances first (`sum by (le)`) and computes one true p99 from the total. That's why we export buckets rather than computing percentiles inside the process.
@@ -360,11 +369,11 @@ Log.info("job started", "worker", NAME, "job", job.id(), "attempt", job.attempt(
         "span", span.spanId());
 ```
 
-We sent a request with the example `traceparent` header above. The two log lines, from two processes:
+We sent a request with the example `traceparent` header above. The two log lines, from two processes (timestamps and levels removed):
 
 ```
-api:    {"msg":"job submitted","job":1,"created":true,"trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span":"0e337dc6967d2880"}
-worker: {"msg":"job started","worker":"W1","job":1,"attempt":1,"trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","parent_span":"0e337dc6967d2880","span":"260fdd2ac5c8f4a5"}
+api:    {"msg":"job submitted","job":1,"created":true,"trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span":"2c1317c0bc4b925c"}
+worker: {"msg":"job started","worker":"W1","job":1,"attempt":1,"trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","parent_span":"2c1317c0bc4b925c","span":"992cb3b3bf1b1db1"}
 ```
 
 Same trace id; the worker's span names the API's span as its parent. A log search for that trace id now shows the request, the job, and every retry. A tracing backend such as Jaeger or Tempo would draw them as one tree.
@@ -374,6 +383,486 @@ This is hand-rolled to show the mechanism. A real service uses the OpenTelemetry
 ```smart header="Start the trace in the browser"
 If the web or mobile client creates the trace id (or a request id) and sends it as a header, the same id can appear in the client's error report, the API's log and the worker's span. When a customer says "it failed at 3:14", you can follow one id from their screen to the database row.
 ```
+
+## The whole program
+
+The project from [the ingestion API](info:ingestion-api) gains two files, `Metrics.java` and `Trace.java`, both shown whole above. `Db.java`, `Log.java` and `pom.xml` don't change. Here are `Api.java` and `Worker.java` with every change from this article.
+
+`Api.java`:
+
+```java
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
+import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class Api {
+    static final ObjectMapper JSON = new ObjectMapper();
+    static final int MAX_BODY = 1 << 20;                       // 1 MiB
+    static final AtomicBoolean draining = new AtomicBoolean();
+    static final Metrics METRICS = new Metrics();
+    static HikariDataSource pool;
+
+    interface Handler { void handle(HttpExchange ex) throws Exception; }
+
+    public static void main(String[] args) throws IOException {
+        pool = Db.pool("api");
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+
+        var server = HttpServer.create(new InetSocketAddress(port), 1024);
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.createContext("/jobs", wrap(Api::jobs));
+        server.createContext("/healthz", wrap(ex -> send(ex, 200, "{\"status\":\"ok\"}")));
+        server.createContext("/readyz", wrap(Api::ready));
+        server.createContext("/metrics", wrap(ex -> sendText(ex, METRICS.scrape())));
+        METRICS.gauge("jobs_ready", () -> queryNumber("""
+                SELECT count(*) FROM jobs WHERE status = 'queued' AND run_at <= now()"""));
+        METRICS.gauge("jobs_oldest_ready_age_seconds", () -> queryNumber("""
+                SELECT coalesce(extract(epoch FROM now() - min(run_at)), 0)
+                FROM jobs WHERE status = 'queued' AND run_at <= now()"""));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Log.info("shutdown: draining");
+            draining.set(true);                                // 1. readiness starts failing
+            sleepMillis(Long.parseLong(System.getenv().getOrDefault("DRAIN_DELAY_MS", "1000")));
+            server.stop(10);                                   // 2. finish in-flight requests, at most 10 s
+            pool.close();                                      // 3. release connections
+            Log.info("api stopped cleanly");
+        }));
+        server.start();
+        Log.info("api started", "port", port);
+    }
+
+    static void jobs(HttpExchange ex) throws Exception {
+        String path = ex.getRequestURI().getPath();
+        String method = ex.getRequestMethod();
+        if (path.equals("/jobs") && method.equals("POST")) {
+            createJob(ex);
+        } else if (path.matches("/jobs/\\d{1,18}") && method.equals("GET")) {
+            getJob(ex, Long.parseLong(path.substring("/jobs/".length())));
+        } else {
+            send(ex, 404, "{\"error\":\"not found\"}");
+        }
+    }
+
+    static void send(HttpExchange ex, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json");
+        ex.sendResponseHeaders(status, bytes.length);
+        ex.getResponseBody().write(bytes);
+    }
+
+    static void sendText(HttpExchange ex, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "text/plain; version=0.0.4");
+        ex.sendResponseHeaders(200, bytes.length);
+        ex.getResponseBody().write(bytes);
+    }
+
+    // For gauges: one number from the database, or NaN if the query fails or takes over a second.
+    static double queryNumber(String sql) {
+        try (var c = pool.getConnection(); var ps = c.prepareStatement(sql)) {
+            ps.setQueryTimeout(1);
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? rs.getDouble(1) : Double.NaN;
+            }
+        } catch (Exception e) {
+            return Double.NaN;
+        }
+    }
+
+    static void createJob(HttpExchange ex) throws Exception {
+        byte[] raw = ex.getRequestBody().readNBytes(MAX_BODY + 1);   // never read an unbounded body
+        if (raw.length > MAX_BODY) {
+            send(ex, 413, "{\"error\":\"body too large\"}");
+            return;
+        }
+        JsonNode in;
+        try {
+            in = JSON.readTree(raw);
+        } catch (IOException e) {
+            in = null;
+        }
+        if (in == null || !in.path("kind").isTextual() || in.path("kind").asText().isBlank()) {
+            send(ex, 400, "{\"error\":\"invalid body: kind is required\"}");
+            return;
+        }
+        String key = ex.getRequestHeaders().getFirst("Idempotency-Key");
+        var trace = Trace.childOf(ex.getRequestHeaders().getFirst("traceparent"));
+
+        long id;
+        boolean created;
+        try (var c = pool.getConnection()) {
+            try (var ps = c.prepareStatement("""
+                    INSERT INTO jobs (idem_key, kind, payload, run_at, traceparent)
+                    VALUES (?, ?, ?::jsonb, now() + make_interval(secs => ?), ?)
+                    ON CONFLICT (idem_key) DO NOTHING
+                    RETURNING id""")) {
+                ps.setString(1, key == null || key.isBlank() ? null : key);
+                ps.setString(2, in.get("kind").asText());
+                ps.setString(3, in.path("payload").isObject() ? in.get("payload").toString() : "{}");
+                ps.setDouble(4, in.path("delay_ms").asDouble(0) / 1000.0);
+                ps.setString(5, trace.traceparent());
+                try (var rs = ps.executeQuery()) {
+                    created = rs.next();
+                    id = created ? rs.getLong(1) : -1;
+                }
+            }
+            if (!created) {                                    // the key was seen before
+                try (var ps = c.prepareStatement("SELECT id FROM jobs WHERE idem_key = ?")) {
+                    ps.setString(1, key);
+                    try (var rs = ps.executeQuery()) {
+                        rs.next();
+                        id = rs.getLong(1);
+                    }
+                }
+            }
+        }
+        Log.info("job submitted", "job", id, "created", created,
+                "trace_id", trace.traceId(), "span", trace.spanId());
+        send(ex, created ? 201 : 200, "{\"id\":" + id + ",\"created\":" + created + "}");
+    }
+
+    static void getJob(HttpExchange ex, long id) throws Exception {
+        try (var c = pool.getConnection();
+             var ps = c.prepareStatement(
+                     "SELECT id, kind, status, attempts, last_error, result::text FROM jobs WHERE id = ?")) {
+            ps.setLong(1, id);
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    send(ex, 404, "{\"error\":\"not found\"}");
+                    return;
+                }
+                var out = JSON.createObjectNode()
+                        .put("id", rs.getLong("id"))
+                        .put("kind", rs.getString("kind"))
+                        .put("status", rs.getString("status"))
+                        .put("attempts", rs.getInt("attempts"))
+                        .put("last_error", rs.getString("last_error"));
+                String result = rs.getString("result");
+                out.set("result", result == null ? null : JSON.readTree(result));   // null becomes JSON null
+                send(ex, 200, JSON.writeValueAsString(out));
+            }
+        }
+    }
+
+    static HttpHandler wrap(Handler h) {
+        return ex -> {
+            long start = System.nanoTime();
+            try {
+                h.handle(ex);
+            } catch (Exception e) {
+                Log.error("handler failed", "path", ex.getRequestURI().getPath(), "error", e.toString());
+                if (ex.getResponseCode() == -1) send(ex, 500, "{\"error\":\"internal\"}");
+            } finally {
+                long nanos = System.nanoTime() - start;
+                String route = route(ex);
+                int status = ex.getResponseCode();
+                METRICS.inc("http_requests_total", "route=\"" + route + "\",code=\"" + status + "\"");
+                METRICS.observe("http_request_duration_seconds", "route=\"" + route + "\"", nanos / 1e9);
+                Log.info("request", "method", ex.getRequestMethod(), "route", route,
+                        "status", status, "ms", nanos / 1_000_000);
+                ex.close();
+            }
+        };
+    }
+
+    // A fixed set of route names: never the raw path, which contains ids.
+    static String route(HttpExchange ex) {
+        String p = ex.getRequestURI().getPath();
+        return p.startsWith("/jobs/") ? "/jobs/{id}" : p;
+    }
+
+    static void ready(HttpExchange ex) throws IOException {
+        if (draining.get()) {
+            send(ex, 503, "{\"status\":\"draining\"}");
+            return;
+        }
+        try (var c = pool.getConnection()) {
+            if (!c.isValid(1)) throw new IOException("connection not valid");
+            send(ex, 200, "{\"status\":\"ready\"}");
+        } catch (Exception e) {
+            send(ex, 503, "{\"status\":\"database unavailable\"}");
+        }
+    }
+
+    static void sleepMillis(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+```
+
+`Worker.java`:
+
+```java
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class Worker {
+    static final ObjectMapper JSON = new ObjectMapper();
+    static final Metrics METRICS = new Metrics();
+    static final Set<String> KINDS = Set.of("sleep", "flaky", "poison");   // the kinds handle() knows
+    static HikariDataSource pool;
+
+    public static void main(String[] args) throws InterruptedException, IOException {
+        pool = Db.pool("worker");
+        startMetricsServer(Integer.parseInt(env("METRICS_PORT", "9091")));
+        var slots = new ArrayList<Thread>();
+        for (int i = 0; i < SLOTS; i++) {
+            slots.add(Thread.ofVirtual().start(Worker::slotLoop));
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Log.info("worker draining", "worker", NAME);
+            stopping.set(true);                       // slots stop claiming new jobs
+            for (Thread t : slots) {
+                try { t.join(); } catch (InterruptedException e) { return; }
+            }
+            pool.close();
+            Log.info("worker stopped cleanly", "worker", NAME);
+        }));
+        Log.info("worker started", "worker", NAME, "slots", SLOTS, "lease_s", LEASE_SECONDS);
+        for (Thread t : slots) t.join();              // virtual threads don't keep the JVM alive; main must wait
+    }
+
+    static void startMetricsServer(int port) throws IOException {
+        var server = HttpServer.create(new InetSocketAddress(port), 0);
+        server.createContext("/metrics", ex -> {
+            byte[] body = METRICS.scrape().getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().set("Content-Type", "text/plain; version=0.0.4");
+            ex.sendResponseHeaders(200, body.length);
+            ex.getResponseBody().write(body);
+            ex.close();
+        });
+        server.start();
+    }
+
+    static String env(String name, String fallback) {
+        return System.getenv().getOrDefault(name, fallback);
+    }
+
+    static void sleepQuietly(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    static final String NAME = env("WORKER_NAME", "worker-" + UUID.randomUUID().toString().substring(0, 8));
+    static final double LEASE_SECONDS = Double.parseDouble(env("LEASE_SECONDS", "10"));
+    static final int SLOTS = Integer.parseInt(env("SLOTS", "4"));
+    static final AtomicBoolean stopping = new AtomicBoolean();
+
+    record Job(long id, String kind, JsonNode payload, int attempt, int maxAttempts, String traceparent) {}
+
+    static void slotLoop() {
+        while (!stopping.get()) {
+            try {
+                Job job = claim();
+                if (job == null) {
+                    Thread.sleep(200 + ThreadLocalRandom.current().nextInt(200));   // idle: poll with jitter
+                } else {
+                    run(job);
+                }
+            } catch (InterruptedException e) {
+                return;
+            } catch (Exception e) {
+                Log.error("slot error", "worker", NAME, "error", e.toString());
+                sleepQuietly(1000);
+            }
+        }
+    }
+
+    static Job claim() throws SQLException, IOException {
+        try (var c = pool.getConnection(); var ps = c.prepareStatement("""
+                WITH claimed AS (
+                    UPDATE jobs
+                    SET status = 'running', attempts = attempts + 1, lease_owner = ?,
+                        lease_until = now() + make_interval(secs => ?), updated_at = now()
+                    WHERE id = (
+                        SELECT id FROM jobs
+                        WHERE (status = 'queued' AND run_at <= now())
+                           OR (status = 'running' AND lease_until < now())
+                        ORDER BY run_at
+                        FOR UPDATE SKIP LOCKED
+                        LIMIT 1)
+                    RETURNING id, kind, payload::text, attempts, max_attempts, traceparent),
+                run AS (
+                    INSERT INTO runs (job_id, attempt, worker)
+                    SELECT id, attempts, ? FROM claimed)
+                SELECT * FROM claimed""")) {
+            ps.setString(1, NAME);
+            ps.setDouble(2, LEASE_SECONDS);
+            ps.setString(3, NAME);
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                return new Job(rs.getLong(1), rs.getString(2), JSON.readTree(rs.getString(3)),
+                        rs.getInt(4), rs.getInt(5), rs.getString(6));
+            }
+        }
+    }
+
+    static void heartbeat(Job job, FutureTask<String> task, CountDownLatch done) {
+        long periodMillis = (long) (LEASE_SECONDS * 1000 / 3);
+        try {
+            while (!done.await(periodMillis, TimeUnit.MILLISECONDS)) {
+                try {
+                    if (!renew(job)) {
+                        Log.warn("lease lost: another worker owns this job now",
+                                "worker", NAME, "job", job.id(), "attempt", job.attempt());
+                        task.cancel(true);            // interrupt the handler: stop wasting work
+                        return;
+                    }
+                } catch (SQLException e) {
+                    Log.warn("heartbeat failed", "job", job.id(), "error", e.toString());
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    static boolean renew(Job job) throws SQLException {
+        try (var c = pool.getConnection(); var ps = c.prepareStatement("""
+                UPDATE jobs SET lease_until = now() + make_interval(secs => ?)
+                WHERE id = ? AND lease_owner = ? AND attempts = ? AND status = 'running'""")) {
+            ps.setDouble(1, LEASE_SECONDS);
+            ps.setLong(2, job.id());
+            ps.setString(3, NAME);
+            ps.setInt(4, job.attempt());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    static void run(Job job) throws InterruptedException {
+        long start = System.nanoTime();
+        var span = Trace.childOf(job.traceparent());          // same trace id as the API request
+        Log.info("job started", "worker", NAME, "job", job.id(), "attempt", job.attempt(),
+                "trace_id", span.traceId(), "parent_span", Trace.parentSpanOf(job.traceparent()),
+                "span", span.spanId());
+        var task = new FutureTask<>(() -> handle(job));
+        Thread.ofVirtual().start(task);
+        var done = new CountDownLatch(1);
+        Thread.ofVirtual().start(() -> heartbeat(job, task, done));
+
+        String result = null;
+        String error = null;
+        try {
+            result = task.get();
+        } catch (CancellationException e) {
+            error = "lease lost";
+        } catch (ExecutionException e) {
+            error = String.valueOf(e.getCause().getMessage());
+        } finally {
+            done.countDown();                         // stops the heartbeat
+        }
+        String outcome = "stale";
+        try {
+            if (error == null && succeed(job, result)) {
+                outcome = "succeeded";
+                Log.info("job succeeded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+            } else if (error == null) {
+                Log.warn("stale worker rejected: result discarded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+            } else {
+                String status = fail(job, error);
+                if (status == null) {
+                    Log.warn("stale worker rejected: result discarded", "worker", NAME, "job", job.id(), "attempt", job.attempt());
+                } else {
+                    outcome = status.equals("dead") ? "dead" : "retried";
+                    Log.info("job failed", "worker", NAME, "job", job.id(), "attempt", job.attempt(), "status", status, "error", error);
+                }
+            }
+        } catch (SQLException e) {
+            Log.error("could not record outcome", "worker", NAME, "job", job.id(), "error", e.toString());
+            outcome = "unrecorded";
+        }
+        String kind = KINDS.contains(job.kind()) ? job.kind() : "unknown";   // bounded label values
+        METRICS.inc("jobs_finished_total", "kind=\"" + kind + "\",outcome=\"" + outcome + "\"");
+        METRICS.observe("job_duration_seconds", "kind=\"" + kind + "\"", (System.nanoTime() - start) / 1e9);
+    }
+
+    // Fenced: only the current attempt may complete the job.
+    static boolean succeed(Job job, String result) throws SQLException {
+        try (var c = pool.getConnection(); var ps = c.prepareStatement("""
+                UPDATE jobs
+                SET status = 'succeeded', result = ?::jsonb, lease_owner = NULL, lease_until = NULL,
+                    updated_at = now()
+                WHERE id = ? AND lease_owner = ? AND attempts = ? AND status = 'running'""")) {
+            ps.setString(1, result);
+            ps.setLong(2, job.id());
+            ps.setString(3, NAME);
+            ps.setInt(4, job.attempt());
+            return ps.executeUpdate() == 1;      // 0 rows: we're a stale worker, the result is discarded
+        }
+    }
+
+    static String fail(Job job, String error) throws SQLException {
+        double backoff = Math.min(60, Math.pow(2, job.attempt()));               // 2, 4, 8, ... at most 60 s
+        double delay = ThreadLocalRandom.current().nextDouble(backoff);          // full jitter
+        try (var c = pool.getConnection(); var ps = c.prepareStatement("""
+                UPDATE jobs
+                SET status = CASE WHEN attempts >= max_attempts THEN 'dead' ELSE 'queued' END,
+                    run_at = now() + make_interval(secs => ?),
+                    last_error = ?, lease_owner = NULL, lease_until = NULL, updated_at = now()
+                WHERE id = ? AND lease_owner = ? AND attempts = ? AND status = 'running'
+                RETURNING status""")) {
+            ps.setDouble(1, delay);
+            ps.setString(2, error);
+            ps.setLong(3, job.id());
+            ps.setString(4, NAME);
+            ps.setInt(5, job.attempt());
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;        // null: fenced out
+            }
+        }
+    }
+
+    static String handle(Job job) throws Exception {
+        return switch (job.kind()) {
+            case "sleep" -> {
+                long ms = job.payload().path("ms").asLong(100);
+                Thread.sleep(ms);
+                yield "{\"slept_ms\":" + ms + "}";
+            }
+            case "flaky" -> {
+                if (ThreadLocalRandom.current().nextBoolean()) throw new IOException("flaky failure");
+                yield "{\"ok\":true}";
+            }
+            case "poison" -> throw new IllegalStateException("poison job always fails");
+            default -> throw new IllegalArgumentException("unknown kind: " + job.kind());
+        };
+    }
+}
+```
+
+Add the column, build, and start the API and a worker, each in its own terminal:
+
+```bash
+docker exec se-postgres psql -U postgres -d scheduler -c "ALTER TABLE jobs ADD COLUMN traceparent text"
+mvn -q package dependency:copy-dependencies
+export DATABASE_URL=jdbc:postgresql://localhost:5432/scheduler    # PGPASSWORD comes from your .env
+java -cp "target/classes:target/dependency/*" Api
+WORKER_NAME=W1 java -cp "target/classes:target/dependency/*" Worker      # metrics on port 9091
+```
+
+A second worker on the same machine needs its own port: `METRICS_PORT=9092`.
 
 ## Alert on symptoms
 
