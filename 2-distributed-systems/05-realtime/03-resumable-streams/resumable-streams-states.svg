@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 250" font-family="system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="rssa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <rect x="20" y="100" width="110" height="46" rx="23" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="75" y="128" text-anchor="middle" fill="#888">queued</text>
+  <rect x="200" y="100" width="110" height="46" rx="23" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="255" y="128" text-anchor="middle" fill="#888">running</text>
+  <rect x="440" y="20" width="160" height="46" rx="23" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="520" y="48" text-anchor="middle" fill="#0d7a5f">succeeded</text>
+  <rect x="440" y="100" width="160" height="46" rx="23" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="520" y="128" text-anchor="middle" fill="#0d7a5f">failed</text>
+  <rect x="440" y="180" width="160" height="46" rx="23" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="520" y="208" text-anchor="middle" fill="#0d7a5f">cancelled</text>
+  <line x1="132" y1="123" x2="196" y2="123" stroke="#888" stroke-width="1.5" marker-end="url(#rssa)"/>
+  <text x="164" y="114" text-anchor="middle" fill="#888" font-size="12">start</text>
+  <line x1="312" y1="113" x2="436" y2="48" stroke="#888" stroke-width="1.5" marker-end="url(#rssa)"/>
+  <line x1="312" y1="123" x2="436" y2="123" stroke="#888" stroke-width="1.5" marker-end="url(#rssa)"/>
+  <line x1="312" y1="133" x2="436" y2="198" stroke="#888" stroke-width="1.5" marker-end="url(#rssa)"/>
+  <path d="M75,148 Q75,230 436,210" fill="none" stroke="#888" stroke-width="1.5" marker-end="url(#rssa)"/>
+  <text x="140" y="214" fill="#888" font-size="12">cancel before start</text>
+  <text x="520" y="245" text-anchor="middle" fill="#0d7a5f" font-size="12">final: no way out</text>
+</svg>

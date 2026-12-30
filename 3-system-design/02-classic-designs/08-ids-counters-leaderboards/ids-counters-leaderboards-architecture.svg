@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="lb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="lb-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="40" width="130" height="50" rx="6" stroke="#888"/>
+    <rect x="190" y="40" width="150" height="50" rx="6" stroke="#0d7a5f"/>
+    <rect x="400" y="35" width="170" height="62" rx="6" stroke="#0d7a5f"/>
+    <rect x="400" y="160" width="170" height="50" rx="6" stroke="#888"/>
+    <rect x="620" y="160" width="130" height="50" rx="6" stroke="#0d7a5f"/>
+    <rect x="10" y="280" width="130" height="50" rx="6" stroke="#888"/>
+    <rect x="400" y="280" width="170" height="50" rx="6" stroke="#888"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="75" y="61">game servers</text>
+    <text x="75" y="77" font-size="11">match results</text>
+    <text x="265" y="61" fill="#0d7a5f">score service</text>
+    <text x="265" y="77" font-size="11">Snowflake ids</text>
+    <text x="485" y="54" fill="#0d7a5f">Postgres</text>
+    <text x="485" y="70" font-size="11">scores (truth),</text>
+    <text x="485" y="86" font-size="11">outbox, node leases</text>
+    <text x="485" y="181">leaderboard updater</text>
+    <text x="485" y="197" font-size="11">idempotent by event id</text>
+    <text x="685" y="181" fill="#0d7a5f">Redis</text>
+    <text x="685" y="197" font-size="11">sorted set per board</text>
+    <text x="75" y="301">player app</text>
+    <text x="75" y="317" font-size="11">top 100, my rank</text>
+    <text x="485" y="301">leaderboard API</text>
+    <text x="485" y="317" font-size="11">read only</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M140,65 L190,65" stroke="#0d7a5f" marker-end="url(#lb-arrow-accent)"/>
+    <path d="M340,65 L400,65" stroke="#0d7a5f" marker-end="url(#lb-arrow-accent)"/>
+    <path d="M485,97 L485,160" stroke="#888" marker-end="url(#lb-arrow)"/>
+    <path d="M570,185 L620,185" stroke="#888" marker-end="url(#lb-arrow)"/>
+    <path d="M140,305 L400,305" stroke="#0d7a5f" marker-end="url(#lb-arrow-accent)"/>
+    <path d="M570,295 L660,210" stroke="#0d7a5f" marker-end="url(#lb-arrow-accent)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="493" y="130" text-anchor="start">outbox relay</text>
+    <text x="370" y="112" text-anchor="middle">one transaction</text>
+    <text x="270" y="298" text-anchor="middle" fill="#0d7a5f">GET /boards/season-12/rank/p42</text>
+    <text x="630" y="262" text-anchor="start">ZREVRANK, ZRANGE</text>
+    <text x="595" y="152" text-anchor="middle">ZINCRBY</text>
+  </g>
+</svg>

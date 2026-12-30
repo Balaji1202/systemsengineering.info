@@ -1,0 +1,5 @@
+1. **Not linearizable.** B's read (5 to 6) returned 1, so the write must have taken effect by time 6. C's read starts at 7, after B's read **finished**, so it must see 1 or something newer. Returning 0 makes time go backwards. Both reads overlap the write, but they don't overlap each other, and that's what breaks it. This is the "monotonic" half of linearizability: once any reader has seen the new value, nobody may see the old one.
+2. **Not linearizable.** The write finished at 10, and C's read started at 11, after it. C must see 1. (B is fine.)
+3. **Linearizable.** Both writes overlap (B's runs inside A's), so either may take effect last. Order: `write(2)`, `write(1)`, `read → 1`. The read starts after both writes finished, and sees the one placed last.
+
+A linearizability checker does exactly this search by machine, trying orders that respect "finished before started" until it finds one that a single register could have produced. The optional [Jepsen](info:jepsen) deep dive builds one.

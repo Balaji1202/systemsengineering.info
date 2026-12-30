@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" font-family="system-ui, sans-serif" font-size="12" fill="#888">
+  <text x="20" y="24" font-size="13">before</text>
+  <g fill="none" stroke="#888">
+    <rect x="110" y="34" width="430" height="36"/>
+    <rect x="540" y="34" width="110" height="36"/>
+  </g>
+  <text x="325" y="57" text-anchor="middle">entries 1 … 5000 (applied)</text>
+  <text x="595" y="57" text-anchor="middle">5001 … 5200</text>
+  <text x="20" y="124" font-size="13" fill="#0d7a5f" font-weight="bold">after</text>
+  <rect x="110" y="104" width="430" height="36" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <rect x="540" y="104" width="110" height="36" fill="none" stroke="#888"/>
+  <text x="325" y="121" text-anchor="middle" fill="#0d7a5f">snapshot: state machine at 5000</text>
+  <text x="325" y="135" text-anchor="middle" fill="#0d7a5f" font-size="11">lastIncludedIndex 5000, lastIncludedTerm 7</text>
+  <text x="595" y="127" text-anchor="middle">5001 … 5200</text>
+  <text x="110" y="172">The entries up to 5000 are deleted. A follower that needs entry 4000 can't get it from the log</text>
+  <text x="110" y="190">any more: the leader sends the snapshot with InstallSnapshot, then entries from 5001.</text>
+  <text x="110" y="214" font-size="11">The first entry after the snapshot uses index 5000 and term 7 as prevLogIndex and prevLogTerm.</text>
+</svg>

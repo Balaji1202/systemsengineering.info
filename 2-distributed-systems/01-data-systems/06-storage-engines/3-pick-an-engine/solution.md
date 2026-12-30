@@ -1,0 +1,3 @@
+1. **LSM.** The write rate dominates, and LSM engines turn writes into sequential appends. Time-ordered keys (sensor id plus timestamp) also make the recent data sit in the newest files, so "the last hour" reads few SSTables.
+2. **B-tree.** Reads dominate, transactions matter, and predictable latency without compaction spikes matters. 300 writes per second is nothing for Postgres.
+3. **LSM** (or plain append-only files). Writes dominate, reads are rare, and sorted immutable files compress very well, which matters for seven years of data. Old data can also be moved to cheaper storage as whole files.

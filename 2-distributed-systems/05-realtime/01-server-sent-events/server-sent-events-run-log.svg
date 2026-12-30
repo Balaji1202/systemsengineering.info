@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="ssea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="sseb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <rect x="20" y="30" width="130" height="50" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="85" y="60" text-anchor="middle" fill="#888">client</text>
+  <rect x="20" y="190" width="130" height="50" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="85" y="212" text-anchor="middle" fill="#888">client</text>
+  <text x="85" y="229" text-anchor="middle" fill="#888" font-size="11">(reconnected)</text>
+  <rect x="250" y="20" width="140" height="70" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="320" y="50" text-anchor="middle" fill="#888">POST /runs</text>
+  <text x="320" y="70" text-anchor="middle" fill="#888" font-size="12">starts the work</text>
+  <rect x="470" y="20" width="150" height="70" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="545" y="50" text-anchor="middle" fill="#888">worker</text>
+  <text x="545" y="70" text-anchor="middle" fill="#888" font-size="12">does the work</text>
+  <rect x="470" y="160" width="150" height="90" rx="8" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="545" y="185" text-anchor="middle" fill="#0d7a5f">event log</text>
+  <text x="545" y="207" text-anchor="middle" fill="#0d7a5f" font-size="12">1 started</text>
+  <text x="545" y="223" text-anchor="middle" fill="#0d7a5f" font-size="12">2 progress …</text>
+  <text x="545" y="239" text-anchor="middle" fill="#0d7a5f" font-size="12">60 done</text>
+  <rect x="250" y="175" width="140" height="70" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="320" y="203" text-anchor="middle" fill="#888">GET …/events</text>
+  <text x="320" y="223" text-anchor="middle" fill="#888" font-size="12">replays, then follows</text>
+  <line x1="152" y1="55" x2="246" y2="55" stroke="#888" stroke-width="1.5" marker-end="url(#ssea)"/>
+  <line x1="392" y1="55" x2="466" y2="55" stroke="#888" stroke-width="1.5" marker-end="url(#ssea)"/>
+  <line x1="545" y1="92" x2="545" y2="156" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#sseb)"/>
+  <text x="552" y="128" fill="#0d7a5f" font-size="12">append</text>
+  <line x1="468" y1="210" x2="394" y2="210" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#sseb)"/>
+  <text x="431" y="202" text-anchor="middle" fill="#0d7a5f" font-size="12">read</text>
+  <line x1="248" y1="210" x2="154" y2="215" stroke="#888" stroke-width="1.5" marker-end="url(#ssea)"/>
+  <text x="200" y="168" text-anchor="middle" fill="#888" font-size="12">Last-Event-ID: 23</text>
+  <text x="200" y="184" text-anchor="middle" fill="#888" font-size="12">→ events 24 … 60</text>
+</svg>

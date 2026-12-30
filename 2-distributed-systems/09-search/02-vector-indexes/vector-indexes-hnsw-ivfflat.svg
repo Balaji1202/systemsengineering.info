@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" font-family="system-ui, sans-serif" font-size="13">
+  <text x="20" y="22" fill="#888" font-weight="600">HNSW: walk a layered graph</text>
+  <g fill="#888" font-size="11">
+    <text x="20" y="62">layer 2</text>
+    <text x="20" y="142">layer 1</text>
+    <text x="20" y="222">layer 0 (all rows)</text>
+  </g>
+  <g stroke="#888" fill="none">
+    <line x1="80" y1="58" x2="250" y2="58"/>
+    <line x1="80" y1="138" x2="160" y2="138"/><line x1="160" y1="138" x2="250" y2="138"/><line x1="250" y1="138" x2="300" y2="138"/>
+    <line x1="80" y1="208" x2="120" y2="208"/><line x1="120" y1="208" x2="160" y2="208"/><line x1="160" y1="208" x2="200" y2="208"/>
+    <line x1="200" y1="208" x2="250" y2="208"/><line x1="250" y1="208" x2="275" y2="208"/><line x1="275" y1="208" x2="300" y2="208"/>
+    <line x1="80" y1="58" x2="80" y2="208" stroke-dasharray="3 3"/>
+    <line x1="250" y1="58" x2="250" y2="208" stroke-dasharray="3 3"/>
+    <line x1="160" y1="138" x2="160" y2="208" stroke-dasharray="3 3"/>
+    <line x1="300" y1="138" x2="300" y2="208" stroke-dasharray="3 3"/>
+  </g>
+  <g fill="#888">
+    <circle cx="80" cy="58" r="5"/><circle cx="250" cy="58" r="5"/>
+    <circle cx="80" cy="138" r="5"/><circle cx="160" cy="138" r="5"/><circle cx="250" cy="138" r="5"/><circle cx="300" cy="138" r="5"/>
+    <circle cx="80" cy="208" r="5"/><circle cx="120" cy="208" r="5"/><circle cx="160" cy="208" r="5"/><circle cx="200" cy="208" r="5"/>
+    <circle cx="250" cy="208" r="5"/><circle cx="275" cy="208" r="5"/><circle cx="300" cy="208" r="5"/>
+  </g>
+  <path d="M80 50 L250 50 L250 130 L262 130 L262 200 L275 200" fill="none" stroke="#0d7a5f" stroke-width="2.5"/>
+  <circle cx="275" cy="208" r="7" fill="none" stroke="#0d7a5f" stroke-width="2.5"/>
+  <text x="20" y="260" fill="#888" font-size="12">Greedy hops toward the query; ef_search =</text>
+  <text x="20" y="276" fill="#888" font-size="12">how many candidates it keeps on the way.</text>
+
+  <line x1="345" y1="20" x2="345" y2="285" stroke="#888" stroke-dasharray="2 4"/>
+
+  <text x="370" y="22" fill="#888" font-weight="600">IVFFlat: probe the nearest clusters</text>
+  <g fill="none" stroke="#888">
+    <circle cx="430" cy="100" r="45"/>
+    <circle cx="560" cy="90" r="45" stroke="#0d7a5f" stroke-width="2"/>
+    <circle cx="470" cy="200" r="45"/>
+    <circle cx="600" cy="200" r="45"/>
+  </g>
+  <g fill="#888">
+    <circle cx="410" cy="90" r="3"/><circle cx="440" cy="120" r="3"/><circle cx="450" cy="85" r="3"/>
+    <circle cx="545" cy="75" r="3"/><circle cx="575" cy="105" r="3"/><circle cx="580" cy="70" r="3"/><circle cx="540" cy="110" r="3"/>
+    <circle cx="455" cy="190" r="3"/><circle cx="490" cy="215" r="3"/>
+    <circle cx="585" cy="190" r="3"/><circle cx="615" cy="215" r="3"/><circle cx="605" cy="180" r="3"/>
+  </g>
+  <g fill="#888" font-size="16"><text x="425" y="106">+</text><text x="555" y="96" fill="#0d7a5f">+</text><text x="465" y="206">+</text><text x="595" y="206">+</text></g>
+  <circle cx="530" cy="140" r="6" fill="#0d7a5f"/>
+  <text x="400" y="160" fill="#0d7a5f" font-size="12">query</text>
+  <line x1="436" y1="156" x2="522" y2="142" stroke="#0d7a5f"/>
+  <text x="370" y="260" fill="#888" font-size="12">+ = cluster center. probes = 1 scans only the</text>
+  <text x="370" y="276" fill="#888" font-size="12">highlighted list; neighbors in other lists are missed.</text>
+</svg>

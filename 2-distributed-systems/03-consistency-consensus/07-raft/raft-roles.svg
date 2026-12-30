@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" font-family="system-ui, sans-serif" font-size="13" fill="#888">
+  <defs><marker id="rr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+  <marker id="rra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker></defs>
+  <rect x="30" y="90" width="120" height="50" rx="25" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="90" y="120" text-anchor="middle" font-weight="bold">Follower</text>
+  <rect x="260" y="90" width="120" height="50" rx="25" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="320" y="120" text-anchor="middle" font-weight="bold">Candidate</text>
+  <rect x="490" y="90" width="120" height="50" rx="25" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="550" y="120" text-anchor="middle" font-weight="bold" fill="#0d7a5f">Leader</text>
+  <path d="M150,105 L258,105" stroke="#888" fill="none" marker-end="url(#rr)"/>
+  <text x="204" y="97" text-anchor="middle" font-size="12">timeout:</text>
+  <text x="204" y="82" text-anchor="middle" font-size="12">no heartbeat</text>
+  <path d="M380,105 L488,105" stroke="#0d7a5f" fill="none" marker-end="url(#rra)"/>
+  <text x="434" y="97" text-anchor="middle" font-size="12" fill="#0d7a5f">majority of votes</text>
+  <path d="M260,128 L152,128" stroke="#888" fill="none" marker-end="url(#rr)"/>
+  <text x="206" y="148" text-anchor="middle" font-size="12">leader found or</text>
+  <text x="206" y="163" text-anchor="middle" font-size="12">higher term seen</text>
+  <path d="M290,90 C270,40 370,40 350,88" stroke="#888" fill="none" marker-end="url(#rr)"/>
+  <text x="320" y="35" text-anchor="middle" font-size="12">timeout: split vote, new term</text>
+  <path d="M550,140 C550,215 90,215 90,142" stroke="#888" fill="none" marker-end="url(#rr)"/>
+  <text x="320" y="205" text-anchor="middle" font-size="12">higher term seen: step down</text>
+  <path d="M20,115 L28,115" stroke="#888"/>
+  <text x="90" y="75" text-anchor="middle" font-size="12">starts here</text>
+</svg>

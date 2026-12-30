@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" font-family="system-ui, sans-serif" font-size="13" role="img" aria-label="Three tenancy models: shared tables, schema per tenant, database per tenant">
+<title>Three tenancy models</title>
+<text x="130" y="28" text-anchor="middle" fill="#0d7a5f" font-weight="600">Shared tables</text>
+<text x="390" y="28" text-anchor="middle" fill="#0d7a5f" font-weight="600">Schema per tenant</text>
+<text x="650" y="28" text-anchor="middle" fill="#0d7a5f" font-weight="600">Database per tenant</text>
+<rect x="20" y="44" width="220" height="200" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="130" y="66" text-anchor="middle" fill="#888" font-size="12">one database</text>
+<rect x="40" y="80" width="180" height="140" rx="4" fill="none" stroke="#888" stroke-width="1.2"/>
+<text x="130" y="100" text-anchor="middle" fill="#888" font-weight="600">tickets</text>
+<line x1="40" y1="110" x2="220" y2="110" stroke="#888"/>
+<text x="54" y="132" fill="#888" font-size="12">tenant_id = Acme</text>
+<text x="54" y="154" fill="#888" font-size="12">tenant_id = Acme</text>
+<text x="54" y="176" fill="#888" font-size="12">tenant_id = Globex</text>
+<text x="54" y="198" fill="#888" font-size="12">tenant_id = Initech</text>
+<rect x="280" y="44" width="220" height="200" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="390" y="66" text-anchor="middle" fill="#888" font-size="12">one database</text>
+<rect x="296" y="80" width="90" height="62" rx="4" fill="none" stroke="#888" stroke-width="1.2"/>
+<text x="341" y="104" text-anchor="middle" fill="#888" font-weight="600">acme.</text>
+<text x="341" y="124" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<rect x="394" y="80" width="90" height="62" rx="4" fill="none" stroke="#888" stroke-width="1.2"/>
+<text x="439" y="104" text-anchor="middle" fill="#888" font-weight="600">globex.</text>
+<text x="439" y="124" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<rect x="296" y="158" width="90" height="62" rx="4" fill="none" stroke="#888" stroke-width="1.2"/>
+<text x="341" y="182" text-anchor="middle" fill="#888" font-weight="600">initech.</text>
+<text x="341" y="202" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<text x="439" y="194" text-anchor="middle" fill="#888" font-size="12">...</text>
+<rect x="540" y="56" width="220" height="56" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="650" y="80" text-anchor="middle" fill="#888" font-weight="600">acme_db</text>
+<text x="650" y="98" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<rect x="540" y="122" width="220" height="56" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="650" y="146" text-anchor="middle" fill="#888" font-weight="600">globex_db</text>
+<text x="650" y="164" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<rect x="540" y="188" width="220" height="56" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="650" y="212" text-anchor="middle" fill="#888" font-weight="600">initech_db</text>
+<text x="650" y="230" text-anchor="middle" fill="#888" font-size="12">tickets</text>
+<line x1="30" y1="272" x2="750" y2="272" stroke="#888" stroke-width="1.2" marker-end="url(#arr)"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+<text x="30" y="292" fill="#888" font-size="12">cheaper, easier to run</text>
+<text x="740" y="292" text-anchor="end" fill="#888" font-size="12">stronger isolation, more to operate</text>
+</svg>

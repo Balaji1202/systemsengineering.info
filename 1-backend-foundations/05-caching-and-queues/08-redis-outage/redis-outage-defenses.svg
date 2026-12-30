@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" font-family="system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="roa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <rect x="10" y="70" width="100" height="56" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="60" y="103" text-anchor="middle" fill="#888">Request</text>
+  <rect x="150" y="70" width="110" height="56" rx="8" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="205" y="95" text-anchor="middle" fill="#0d7a5f">1. local</text>
+  <text x="205" y="113" text-anchor="middle" fill="#0d7a5f">cache</text>
+  <rect x="300" y="70" width="110" height="56" rx="8" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="355" y="95" text-anchor="middle" fill="#0d7a5f">3. circuit</text>
+  <text x="355" y="113" text-anchor="middle" fill="#0d7a5f">breaker</text>
+  <rect x="450" y="10" width="100" height="50" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="500" y="40" text-anchor="middle" fill="#888">Redis</text>
+  <rect x="450" y="136" width="110" height="56" rx="8" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="505" y="161" text-anchor="middle" fill="#0d7a5f">2. coalesced</text>
+  <text x="505" y="179" text-anchor="middle" fill="#0d7a5f">load</text>
+  <rect x="600" y="136" width="90" height="56" rx="8" fill="none" stroke="#888" stroke-width="2"/>
+  <text x="645" y="169" text-anchor="middle" fill="#888">Database</text>
+  <line x1="110" y1="98" x2="146" y2="98" stroke="#888" stroke-width="1.5" marker-end="url(#roa)"/>
+  <line x1="260" y1="98" x2="296" y2="98" stroke="#888" stroke-width="1.5" marker-end="url(#roa)"/>
+  <text x="278" y="88" text-anchor="middle" fill="#888">miss</text>
+  <line x1="410" y1="86" x2="446" y2="44" stroke="#888" stroke-width="1.5" marker-end="url(#roa)"/>
+  <text x="445" y="80" text-anchor="start" fill="#888">closed</text>
+  <line x1="410" y1="112" x2="446" y2="152" stroke="#888" stroke-width="1.5" marker-end="url(#roa)"/>
+  <text x="380" y="150" text-anchor="middle" fill="#888">open, miss</text>
+  <text x="380" y="166" text-anchor="middle" fill="#888">or error</text>
+  <line x1="560" y1="164" x2="596" y2="164" stroke="#888" stroke-width="1.5" marker-end="url(#roa)"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" font-family="system-ui, sans-serif" font-size="13" fill="#888">
+  <defs><marker id="rt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+  <g stroke="#888" fill="none">
+    <rect x="20" y="40" width="40" height="36" fill="#0d7a5f" fill-opacity="0.25" stroke="#0d7a5f"/>
+    <rect x="60" y="40" width="150" height="36"/>
+    <rect x="215" y="40" width="40" height="36" fill="#0d7a5f" fill-opacity="0.25" stroke="#0d7a5f"/>
+    <rect x="255" y="40" width="100" height="36"/>
+    <rect x="360" y="40" width="70" height="36" fill="#0d7a5f" fill-opacity="0.25" stroke="#0d7a5f"/>
+    <rect x="435" y="40" width="40" height="36" fill="#0d7a5f" fill-opacity="0.25" stroke="#0d7a5f"/>
+    <rect x="475" y="40" width="140" height="36"/>
+  </g>
+  <text x="115" y="30" text-anchor="middle">term 1</text>
+  <text x="285" y="30" text-anchor="middle">term 2</text>
+  <text x="395" y="30" text-anchor="middle">term 3</text>
+  <text x="525" y="30" text-anchor="middle">term 4</text>
+  <text x="135" y="63" text-anchor="middle">normal operation</text>
+  <text x="305" y="63" text-anchor="middle">normal operation</text>
+  <text x="395" y="63" text-anchor="middle" font-size="11">split vote</text>
+  <text x="545" y="63" text-anchor="middle">normal operation</text>
+  <line x1="20" y1="100" x2="625" y2="100" stroke="#888" marker-end="url(#rt)"/>
+  <text x="620" y="118" text-anchor="end" font-size="12">time</text>
+  <rect x="20" y="125" width="14" height="12" fill="#0d7a5f" fill-opacity="0.25" stroke="#0d7a5f"/>
+  <text x="40" y="136" font-size="12">election</text>
+</svg>

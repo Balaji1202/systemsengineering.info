@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="wlz-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="wlz-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <g fill="#888">
+    <text x="20" y="54">Worker A</text>
+    <text x="20" y="124">Postgres</text>
+    <text x="20" y="194">Worker B</text>
+    <text x="620" y="240" font-size="11">time →</text>
+  </g>
+  <g stroke="#888" stroke-width="1.5">
+    <line x1="100" y1="50" x2="660" y2="50"/>
+    <line x1="100" y1="120" x2="660" y2="120" stroke-width="3"/>
+    <line x1="100" y1="190" x2="660" y2="190"/>
+  </g>
+  <!-- A frozen -->
+  <rect x="200" y="38" width="250" height="24" fill="none" stroke="#888" stroke-dasharray="4 3"/>
+  <text x="325" y="55" fill="#888" text-anchor="middle">frozen (GC pause, SIGSTOP)</text>
+  <!-- A claims -->
+  <line x1="120" y1="50" x2="120" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#wlz-arrow)"/>
+  <text x="126" y="90" fill="#888" font-size="11">claim: attempts = 1</text>
+  <!-- lease expires -->
+  <text x="262" y="112" fill="#888" font-size="11">lease expires</text>
+  <!-- B claims -->
+  <line x1="320" y1="190" x2="320" y2="124" stroke="#888" stroke-width="1.5" marker-end="url(#wlz-arrow)"/>
+  <text x="326" y="160" fill="#888" font-size="11">claim: attempts = 2</text>
+  <!-- B completes -->
+  <line x1="420" y1="190" x2="420" y2="124" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#wlz-arrow-accent)"/>
+  <text x="426" y="160" fill="#0d7a5f" font-size="11">complete, attempt 2: 1 row</text>
+  <!-- A wakes and tries -->
+  <line x1="520" y1="50" x2="520" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#wlz-arrow)"/>
+  <text x="526" y="80" fill="#888" font-size="11">complete, attempt 1:</text>
+  <text x="526" y="94" fill="#0d7a5f" font-size="11">0 rows, rejected</text>
+</svg>

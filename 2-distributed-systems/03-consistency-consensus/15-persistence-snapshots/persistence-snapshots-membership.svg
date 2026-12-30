@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" font-family="system-ui, sans-serif" font-size="12" fill="#888">
+  <text x="20" y="24" font-size="13">old configuration {A, B, C}: majority is 2 of 3</text>
+  <text x="380" y="24" font-size="13" fill="#0d7a5f">new configuration {A, B, C, D, E}: 3 of 5</text>
+  <g fill="none" stroke="#888">
+    <circle cx="80" cy="120" r="24"/><circle cx="180" cy="120" r="24"/>
+  </g>
+  <g fill="none" stroke="#0d7a5f" stroke-width="2">
+    <circle cx="380" cy="120" r="24"/><circle cx="480" cy="120" r="24"/><circle cx="580" cy="120" r="24"/>
+  </g>
+  <g text-anchor="middle" font-size="14">
+    <text x="80" y="125">A</text><text x="180" y="125">B</text>
+    <text x="380" y="125" fill="#0d7a5f">C</text><text x="480" y="125" fill="#0d7a5f">D</text><text x="580" y="125" fill="#0d7a5f">E</text>
+  </g>
+  <rect x="40" y="76" width="180" height="88" rx="10" fill="none" stroke="#888" stroke-dasharray="5 4"/>
+  <rect x="340" y="76" width="280" height="88" rx="10" fill="none" stroke="#0d7a5f" stroke-dasharray="5 4"/>
+  <text x="130" y="190" text-anchor="middle">A and B still use the old config:</text>
+  <text x="130" y="206" text-anchor="middle">2 of 3, a majority. Leader 1.</text>
+  <text x="480" y="190" text-anchor="middle" fill="#0d7a5f">C, D and E already use the new one:</text>
+  <text x="480" y="206" text-anchor="middle" fill="#0d7a5f">3 of 5, a majority. Leader 2.</text>
+  <text x="340" y="238" text-anchor="middle">No node is in both groups, so both elections succeed in the same term.</text>
+</svg>

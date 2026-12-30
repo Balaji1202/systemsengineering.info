@@ -1,0 +1,5 @@
+In step (c), S1 wins term 4 and immediately appends a no-op at index 3, term 4. It replicates `A` and the no-op together to S2, S3 and S4. The no-op is from the current term and soon on a majority, so it's committed legitimately, and `A`, before it, is committed with it. (With the bug, S1 might count `A` a moment earlier, but it no longer matters.)
+
+In step (d), S5 asks for votes. Its last entry has term 3. S2, S3 and S4 now end with the no-op from term 4, which is more up to date, so they refuse. **S5 can't win**, and `A` is never overwritten.
+
+The no-op shrinks the dangerous window to the short time between a new leader counting an old entry and its no-op reaching a majority. If the leader crashes in exactly that window, and a node with a later-term entry wins next, the bug can still bite, but random faults almost never line up like that. That's why the chaos tests in this article and in [fault injection](info:fault-injection) don't find the bug with the no-op on. A rule can look unnecessary precisely because another rule nearly covers for it. Correctness has to come from reasoning about every interleaving, not from the ones a test happened to produce.

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 270" font-family="system-ui, sans-serif" font-size="13" fill="#888">
+  <text x="20" y="24" font-weight="600" font-size="14">By range of created_at</text>
+  <g fill="none" stroke="#888">
+    <rect x="20" y="40" width="75" height="40" rx="4"/><rect x="105" y="40" width="75" height="40" rx="4"/>
+    <rect x="190" y="40" width="75" height="40" rx="4"/><rect x="275" y="40" width="75" height="40" rx="4" stroke="#0d7a5f" stroke-width="2"/>
+  </g>
+  <text x="57" y="65" text-anchor="middle">Jan</text><text x="142" y="65" text-anchor="middle">Feb</text>
+  <text x="227" y="65" text-anchor="middle">Mar</text><text x="312" y="65" text-anchor="middle" fill="#0d7a5f">Apr</text>
+  <text x="20" y="104">+ "events on Feb 10–11" reads only Feb</text>
+  <text x="20" y="124">+ dropping January is instant</text>
+  <text x="20" y="144" fill="#0d7a5f">− every new write lands in the newest</text>
+  <text x="20" y="162" fill="#0d7a5f">  partition: a hot spot</text>
+  <text x="20" y="182">− "events of user 4242" reads all four</text>
+
+  <text x="390" y="24" font-weight="600" font-size="14">By hash of user_id (mod 4)</text>
+  <g fill="none" stroke="#888">
+    <rect x="390" y="40" width="70" height="40" rx="4"/><rect x="470" y="40" width="70" height="40" rx="4"/>
+    <rect x="550" y="40" width="70" height="40" rx="4"/><rect x="630" y="40" width="70" height="40" rx="4"/>
+  </g>
+  <text x="425" y="65" text-anchor="middle" font-size="12">hash = 0</text><text x="505" y="65" text-anchor="middle" font-size="12">hash = 1</text>
+  <text x="585" y="65" text-anchor="middle" font-size="12">hash = 2</text><text x="665" y="65" text-anchor="middle" font-size="12">hash = 3</text>
+  <text x="390" y="104">+ "events of user 4242" reads one partition</text>
+  <text x="390" y="124">+ writes spread evenly over all four</text>
+  <text x="390" y="144" fill="#0d7a5f">− "users 4000 to 4100" reads all four:</text>
+  <text x="390" y="162" fill="#0d7a5f">  neighbors are scattered</text>
+  <text x="390" y="182">− one very hot user still lands in one place</text>
+
+  <line x1="20" y1="210" x2="700" y2="210" stroke="#888" stroke-dasharray="4 4"/>
+  <text x="20" y="240">A query that includes the partition key touches one partition (pruning).</text>
+  <text x="20" y="260">Any other query must ask every partition (scatter-gather).</text>
+</svg>

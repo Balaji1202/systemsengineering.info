@@ -1,0 +1,6 @@
+1. **Safe**, as long as clients ignore unknown fields. A client with a strict deserializer would break, which is a bug in the client worth fixing anyway.
+2. **Breaking**, and dangerously so: the field name and type stay compatible enough that nothing fails, but old clients now show "€0.50" or charge the wrong amount. A change of meaning needs a new field (`totalAmount` with a decimal string and currency) via expand, migrate, contract.
+3. **Breaking.** Old clients don't send it, and their requests start failing. Keep it optional with a default.
+4. **Safe only if clients tolerate unknown enum values.** Old clients with exhaustive switches or strict deserializers may crash on `RETURNED`. Check (or fix) client behavior first; some APIs send new values only to clients that announce support for them.
+5. **Breaking.** Tightening validation rejects requests that used to work. Accept the old format and normalize it on the server, or enforce the rule only for new clients.
+6. **Breaking for whoever still calls it.** "The web app stopped calling it" says nothing about old mobile apps, partners, or scripts. Mark it deprecated with `Deprecation` and `Sunset` headers, measure calls, and remove it only when they reach zero (or after the announced date).

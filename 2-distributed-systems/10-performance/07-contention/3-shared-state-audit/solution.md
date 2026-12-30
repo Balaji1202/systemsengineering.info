@@ -1,0 +1,13 @@
+1. **Request counter.** Shared and written by every request. At thousands of requests per second on 16 cores, an `AtomicLong` is measurably slower than needed; a `LongAdder` (or the metrics library's counter, which typically uses one) scales. Exactness at the instant of reading doesn't matter for a dashboard.
+
+2. **Feature flags.** Shared, read on every request, written rarely. An immutable snapshot (a record holding an unmodifiable map) behind a `volatile` field, replaced as a whole by the admin endpoint. No locks for readers. Avoid a read-write lock: its readers write to a shared counter.
+
+3. **Order numbers.** Must be unique, so `LongAdder` is wrong. Within one process, `AtomicLong.incrementAndGet()` is unique and fast enough at this rate. But a service usually runs as several instances, so the real answer is a database sequence (or a UUID if "increasing" isn't required). A process-local counter would issue the same numbers on every instance.
+
+4. **Product cache.** Shared, read-mostly, with concurrent misses. A `ConcurrentHashMap` works for reads, but use a cache with a size limit and loading built in, such as Caffeine ([Caching for performance](info:caching-performance)), so that concurrent misses for the same product cause one database query, not many, and the map can't grow without bound. Don't put a `synchronized` block around "check the map, query the database, put": that holds a lock during I/O.
+
+5. **Logging.** Shared: the appender writes to one file or socket, typically under a lock. At high rates, synchronous logging can become the contention point, and an appender that blocks on a slow disk blocks every request. Log less on the hot path, and use the framework's asynchronous appender with a bounded queue (deciding what happens when it's full).
+
+6. **`lastSeen` map.** Shared and written on every request: a plain `HashMap` here is a correctness bug, not just a performance one (the stress test task shows how it fails). `ConcurrentHashMap.put` is correct and scales. Also ask whether it must be bounded (one entry per customer forever is a leak) and whether it must survive restarts, in which case it belongs in a shared store, not in process memory.
+
+7. **Stock count.** The contention moves to the database: every order for the same popular product updates the same row, and each transaction holds that row's lock until it commits. Throughput for that product is limited to one transaction at a time, however many application threads you have. Keep the transaction short (no remote calls while holding the row), and for very hot items consider splitting the count across several rows, or reserving stock in batches.

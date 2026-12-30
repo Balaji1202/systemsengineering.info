@@ -1,0 +1,9 @@
+1. **Nothing useful.** Workers spend their time waiting on the payment API, so CPU stays around 15 percent even when the backlog grows. At 15 percent against a 60 percent target, the HPA would actually scale *down* to `minReplicas`, in the middle of the peak.
+
+2. A design:
+   - **Signal:** the age of the oldest ready job (or the number of ready jobs per worker). Age reflects what users feel ("my confirmation is late") and doesn't depend on job size.
+   - **Target:** keep the oldest ready job under about 10 seconds. With KEDA's PostgreSQL scaler you can scale on a query such as `SELECT count(*) FROM jobs WHERE status = 'ready'`, with a target of about 200 ready jobs per replica (10 seconds of work at 20 jobs per second).
+   - **`minReplicas`:** normal load is 100 jobs per second, which needs 100 / 20 = 5 workers; with headroom for failures, **6**.
+   - **`maxReplicas`:** the database has 150 − 60 = 90 connections left for workers, at 5 per worker, so at most **18** workers, maybe 16 to leave room for maintenance connections. The peak of 600 jobs per second needs 30 workers, which the database can't support: either lower the per-worker connection count (do they really need 5 each while waiting on an HTTP API?), or accept that the backlog grows during peaks and drains afterwards.
+
+3. At 2,000 jobs per second, the workers scale to the cap, the backlog grows by about 2,000 − 16 × 20 = 1,680 jobs every second, and the queue-age alert fires. Scaling further would overload the database and slow everything. This is the moment for the levers outside autoscaling: shed or defer low-priority jobs, raise the payment API's throughput (batching?), and revisit the capacity plan ([Capacity planning](info:capacity-planning)). The cap protected the database, which protects everything else.

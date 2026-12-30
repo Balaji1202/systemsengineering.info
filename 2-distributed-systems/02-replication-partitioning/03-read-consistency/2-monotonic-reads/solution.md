@@ -1,0 +1,5 @@
+Replica A is 10 ms behind the primary, replica B is 2 seconds behind (it's busy with a long report query). The first read from A shows a new comment; the second, from B, doesn't have it yet; the third, from A, shows it again. The comment flickers.
+
+**Pinning:** route each user to one replica, chosen by hashing the user id. A user only ever sees one replica's timeline, which only moves forward. Costs: load is spread by users rather than requests, so one heavy user loads one replica; and when that replica fails or is removed, users move to another one that may be behind, and can see one jump backwards.
+
+**LSN high-water mark:** every response includes the LSN of the state it was read from (`pg_last_wal_replay_lsn()` of the replica that answered). The client keeps the highest LSN it has seen and sends it with each read, exactly like `X-Min-LSN` after a write. The service only uses a replica that has reached it, and falls back otherwise. Costs: one extra query per read (or a cached per-replica position refreshed every few milliseconds), and client cooperation. It survives replica changes, which pinning doesn't.

@@ -1,0 +1,3 @@
+1. Renewing at half-life leaves half the lifetime as a buffer, so the buffer must exceed 9 hours: a lifetime of more than 18 hours. Add margin for the renewal attempt itself and for an outage starting just before a renewal was due; 24 hours (renew at 12) is the natural choice.
+2. Up to the maximum connection lifetime, 30 minutes: an open connection never re-checks the certificate.
+3. For example: "24-hour certificates renewed every 12 hours survive any issuer outage up to 12 hours, longer than the worst we've seen, while a stolen certificate is useless within a day. If the issuer's reliability improves, we'll shorten it; if outages grow, we'll fix the issuer rather than lengthen certificates."

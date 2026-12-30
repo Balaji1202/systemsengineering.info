@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="wc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="wc-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="50" width="80" height="44" rx="6" stroke="#888"/>
+    <rect x="140" y="30" width="170" height="84" rx="6" stroke="#0d7a5f"/>
+    <rect x="370" y="40" width="160" height="64" rx="6" stroke="#0d7a5f"/>
+    <rect x="590" y="40" width="160" height="64" rx="6" stroke="#888"/>
+    <rect x="590" y="220" width="160" height="64" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+    <rect x="370" y="220" width="160" height="64" rx="6" stroke="#888"/>
+    <rect x="140" y="220" width="170" height="64" rx="6" stroke="#0d7a5f"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="50" y="77">seed URLs</text>
+    <text x="225" y="54" fill="#0d7a5f">URL frontier</text>
+    <text x="225" y="73" font-size="11">priority queues</text>
+    <text x="225" y="89" font-size="11">per-host queues +</text>
+    <text x="225" y="104" font-size="11">next-allowed-time heap</text>
+    <text x="450" y="64" fill="#0d7a5f">fetchers</text>
+    <text x="450" y="81" font-size="11">DNS + robots.txt caches</text>
+    <text x="450" y="96" font-size="11">timeouts, size limits</text>
+    <text x="670" y="64">content store</text>
+    <text x="670" y="81" font-size="11">object storage</text>
+    <text x="670" y="96" font-size="11">fingerprint, then indexing</text>
+    <text x="670" y="244">parser</text>
+    <text x="670" y="261" font-size="11">isolated workers</text>
+    <text x="670" y="276" font-size="11">extract links</text>
+    <text x="450" y="244">URL normalizer</text>
+    <text x="450" y="261" font-size="11">lowercase host, drop</text>
+    <text x="450" y="276" font-size="11">fragments, tracking params</text>
+    <text x="225" y="244" fill="#0d7a5f">seen? Bloom filter</text>
+    <text x="225" y="261" font-size="11">10 bits per URL</text>
+    <text x="225" y="276" font-size="11">trap limits per host</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M90,72 L140,72" stroke="#888" marker-end="url(#wc-arrow)"/>
+    <path d="M310,72 L370,72" stroke="#0d7a5f" marker-end="url(#wc-arrow-accent)"/>
+    <path d="M530,72 L590,72" stroke="#888" marker-end="url(#wc-arrow)"/>
+    <path d="M530,96 L600,220" stroke="#888" marker-end="url(#wc-arrow)"/>
+    <path d="M590,252 L530,252" stroke="#888" marker-end="url(#wc-arrow)"/>
+    <path d="M370,252 L310,252" stroke="#888" marker-end="url(#wc-arrow)"/>
+    <path d="M225,220 L225,114" stroke="#0d7a5f" marker-end="url(#wc-arrow-accent)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="318" y="64" fill="#0d7a5f">lease</text>
+    <text x="545" y="64">page</text>
+    <text x="575" y="165">HTML</text>
+    <text x="545" y="244">links</text>
+    <text x="235" y="170" fill="#0d7a5f">new URLs only</text>
+  </g>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="ns-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="ns-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="40" width="100" height="44" rx="6" stroke="#888"/>
+    <rect x="160" y="40" width="130" height="44" rx="6" stroke="#888"/>
+    <rect x="340" y="40" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="340" y="120" width="120" height="44" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+    <rect x="520" y="40" width="230" height="130" rx="6" stroke="#0d7a5f"/>
+    <rect x="540" y="95" width="56" height="34" rx="4" stroke="#0d7a5f"/>
+    <rect x="606" y="95" width="56" height="34" rx="4" stroke="#0d7a5f"/>
+    <rect x="672" y="95" width="56" height="34" rx="4" stroke="#0d7a5f"/>
+    <rect x="10" y="220" width="100" height="44" rx="6" stroke="#888"/>
+    <rect x="160" y="220" width="130" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="340" y="275" width="140" height="44" rx="6" stroke="#888"/>
+    <rect x="560" y="220" width="190" height="44" rx="6" stroke="#888"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="60" y="60">driver app</text>
+    <text x="60" y="76" font-size="11">every 5 s</text>
+    <text x="225" y="60">location gateway</text>
+    <text x="225" y="76" font-size="11">auth, batching</text>
+    <text x="400" y="60">stream</text>
+    <text x="400" y="76" font-size="11">partitioned by cell</text>
+    <text x="400" y="140">location trail</text>
+    <text x="400" y="156" font-size="11">async, for disputes</text>
+    <text x="635" y="62" fill="#0d7a5f">location service</text>
+    <text x="635" y="80" font-size="11">in-memory grid, sharded by cell</text>
+    <text x="568" y="116" font-size="11">shard 1</text>
+    <text x="634" y="116" font-size="11">shard 2</text>
+    <text x="700" y="116" font-size="11">shard 3</text>
+    <text x="635" y="155" font-size="11">cell → drivers, driver → position, TTL</text>
+    <text x="60" y="240">rider app</text>
+    <text x="60" y="256" font-size="11">request ride</text>
+    <text x="225" y="240" fill="#0d7a5f">dispatch service</text>
+    <text x="225" y="256" font-size="11">filter, rank, offer</text>
+    <text x="410" y="295">routing / ETA</text>
+    <text x="410" y="311" font-size="11">top 10-20 only</text>
+    <text x="655" y="240">driver state</text>
+    <text x="655" y="256" font-size="11">atomic offer: available → offered</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M110,62 L160,62" stroke="#888" marker-end="url(#ns-arrow)"/>
+    <path d="M290,62 L340,62" stroke="#888" marker-end="url(#ns-arrow)"/>
+    <path d="M460,62 L520,62" stroke="#888" marker-end="url(#ns-arrow)"/>
+    <path d="M400,84 L400,120" stroke="#888" marker-end="url(#ns-arrow)"/>
+    <path d="M110,242 L160,242" stroke="#0d7a5f" marker-end="url(#ns-arrow-accent)"/>
+    <path d="M280,220 L540,170" stroke="#0d7a5f" marker-end="url(#ns-arrow-accent)"/>
+    <path d="M250,264 L340,292" stroke="#888" marker-end="url(#ns-arrow)"/>
+    <path d="M290,248 L560,248" stroke="#888" marker-end="url(#ns-arrow)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="470" y="52">updates</text>
+    <text x="395" y="183" fill="#0d7a5f">nearby: 9 cells</text>
+  </g>
+</svg>

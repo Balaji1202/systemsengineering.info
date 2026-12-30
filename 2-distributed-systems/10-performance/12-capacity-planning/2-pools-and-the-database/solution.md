@@ -1,0 +1,5 @@
+1. `6,000 req/s × 3 = 18,000` queries per second, 72% of the 25,000 the database sustains: inside the limit but with modest headroom, and growth will hit it first. Busy connections: `18,000 × 0.004 = 72` on average, spread over all instances.
+
+2. `33 × 10 = 330` possible connections, more than `max_connections = 300`. In normal operation each instance uses about 2 of its 10 (72 / 33), so nothing breaks, until a slowdown: queries take longer, every pool fills up, the instances try to open 330 connections, and the database starts refusing them, turning a slowdown into errors. Also 330 concurrent queries on 16 cores would run far slower than 64.
+
+   Better: a pool of about 4 per instance (132 total, with burst room, and well under 300), or PgBouncer in transaction mode with about 32 to 64 server connections (2 to 4 times the cores) and the instances' pools pointing at PgBouncer. And plan for the database: at 72% of its measured capacity, the next big growth step needs fewer queries per request, read replicas for the read queries, or a larger machine.

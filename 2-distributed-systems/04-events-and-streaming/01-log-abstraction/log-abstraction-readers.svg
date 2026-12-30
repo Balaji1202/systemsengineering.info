@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" font-family="system-ui, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker></defs>
+<text x="40" y="40" font-size="14" fill="#888">append-only log</text>
+<text x="620" y="24" text-anchor="middle" font-size="12" fill="#0d7a5f">producer appends</text>
+<line x1="620" y1="30" x2="620" y2="56" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#g)"/>
+<rect x="40" y="60" width="120" height="50" rx="4" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="100" y="80" text-anchor="middle" font-size="12" fill="#888">offset 0</text>
+<text x="100" y="98" text-anchor="middle" font-size="11" fill="#888">OrderPlaced 4821</text>
+<rect x="170" y="60" width="120" height="50" rx="4" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="230" y="80" text-anchor="middle" font-size="12" fill="#888">offset 1</text>
+<text x="230" y="98" text-anchor="middle" font-size="11" fill="#888">OrderPaid 4821</text>
+<rect x="300" y="60" width="120" height="50" rx="4" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="360" y="80" text-anchor="middle" font-size="12" fill="#888">offset 2</text>
+<text x="360" y="98" text-anchor="middle" font-size="11" fill="#888">OrderPlaced 4822</text>
+<rect x="430" y="60" width="120" height="50" rx="4" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="490" y="80" text-anchor="middle" font-size="12" fill="#888">offset 3</text>
+<text x="490" y="98" text-anchor="middle" font-size="11" fill="#888">OrderShipped 4821</text>
+<rect x="560" y="60" width="120" height="50" rx="4" fill="none" stroke="#0d7a5f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="620" y="90" text-anchor="middle" font-size="12" fill="#0d7a5f">next append</text>
+
+<line x1="360" y1="170" x2="360" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="360" y="188" text-anchor="middle" font-size="12" fill="#888">analytics: position 2</text>
+<line x1="620" y1="170" x2="620" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="620" y="188" text-anchor="middle" font-size="12" fill="#888">invoicing: position 4</text>
+</svg>

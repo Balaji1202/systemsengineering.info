@@ -1,0 +1,5 @@
+1. **A second device or tab.** The LSN lives in one browser tab's memory; the user saves on their phone and opens the laptop. Store the LSN per user on the server side (a short-lived cache entry) rather than per client, or read owned data from the primary.
+2. **A cache in front of the replica.** The CDN or a Redis cache still holds the old profile; the replica is fine, the cache isn't. Invalidate or bypass the cache for the user's own data after a write.
+3. **A failover.** The new primary is on a new timeline; old LSNs may be ahead of anything the new replicas have, or simply meaningless. Treat LSNs from before a failover as "read from the primary" (include the timeline, or a primary generation number, with the LSN).
+4. **Writes that don't go through this service.** A background job or another service updates the profile; the client never received an LSN for that write. Either return positions from those paths too, or accept that other people's writes are eventually consistent.
+5. **A retry that lands on another app server** without the header (for example a redirect that drops custom headers). Keep the position in a cookie rather than only in a custom header.

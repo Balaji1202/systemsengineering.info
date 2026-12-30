@@ -1,0 +1,5 @@
+One reasonable choice: a **200 ms** timeout (a little above the p99, so about 1% or fewer of calls time out), and **one retry** with a 200 ms timeout as well, sent to another instance if possible, with a little jitter. Worst case: 200 + 200 = 400 ms, plus your own work, which fits the 500 ms budget. If the remaining time budget for the request is less than 200 ms when it's time to retry, don't retry: return a degraded answer or an error.
+
+A call that lands on the 900 ms tail is cut off at 200 ms; the retry most likely gets a normal answer in about 20 ms, so the user sees about 220 ms instead of 900 ms.
+
+Guard against amplification: if the inventory service is overloaded, a retry for every timeout adds load at the worst moment. Cap retries with a budget (for example at most 10% of calls may be retries) and stop retrying when the budget is spent. A timeout set far above the p99 (say 5 seconds "to be safe") is worse: slow calls hold threads and connections for seconds, and the endpoint's own 500 ms goal is missed anyway.

@@ -1,0 +1,4 @@
+- `SendOrderConfirmationEmail` is a **command disguised as an event**: it tells one specific service what to do. If it's published to a shared topic, the order service now decides the email service's behavior. Publish the fact instead (`OrderPlaced`) and let the email service decide to send a confirmation. If you really want a command, send it to the email service directly, or to a queue only it reads.
+- `OrderPlaced` is a good **event**: past tense, facts only, with the time it happened. Consumers: email, invoicing, inventory, analytics, search.
+- `UpdateOrdersTable` leaks the order service's **table structure** (`row_version`, column names). Every consumer now depends on your schema, and you can no longer change it freely. Publish business facts (`OrderShipped`, `OrderCancelled`) instead.
+- `PaymentCaptured` is a good **event**, published by the payment service. Consumers: the order service (to move the order on), shipping, accounting.

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" font-family="system-ui, sans-serif" font-size="13" fill="#888">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+  </defs>
+  <text x="70" y="24" text-anchor="middle" font-weight="600">client</text>
+  <text x="270" y="24" text-anchor="middle" font-weight="600">service</text>
+  <text x="470" y="24" text-anchor="middle" font-weight="600">primary</text>
+  <text x="640" y="24" text-anchor="middle" font-weight="600">replica</text>
+  <g stroke="#888" stroke-dasharray="3 4"><line x1="70" y1="34" x2="70" y2="290"/><line x1="270" y1="34" x2="270" y2="290"/><line x1="470" y1="34" x2="470" y2="290"/><line x1="640" y1="34" x2="640" y2="290"/></g>
+
+  <path d="M70 55 L265 55" stroke="#888" marker-end="url(#a)"/><text x="80" y="49">POST /profile</text>
+  <path d="M270 75 L465 75" stroke="#888" marker-end="url(#a)"/><text x="280" y="69">INSERT ... (commit)</text>
+  <path d="M470 95 L275 95" stroke="#888" marker-end="url(#a)"/><text x="290" y="110">pg_current_wal_lsn() = 0/3A1F2C0</text>
+  <path d="M270 125 L75 125" stroke="#0d7a5f" marker-end="url(#g)"/><text x="85" y="119" fill="#0d7a5f">X-Min-LSN: 0/3A1F2C0</text>
+
+  <path d="M70 165 L265 165" stroke="#0d7a5f" marker-end="url(#g)"/><text x="80" y="159" fill="#0d7a5f">GET + X-Min-LSN</text>
+  <path d="M270 185 L635 185" stroke="#888" marker-end="url(#a)"/><text x="300" y="179">pg_last_wal_replay_lsn() &gt;= 0/3A1F2C0 ?</text>
+  <path d="M640 205 L275 205" stroke="#888" marker-end="url(#a)"/><text x="480" y="220">yes: read here</text>
+  <path d="M270 245 L465 245" stroke="#888" stroke-dasharray="5 3" marker-end="url(#a)"/><text x="280" y="239">no, after 50 ms: read the primary</text>
+  <path d="M270 275 L75 275" stroke="#888" marker-end="url(#a)"/><text x="85" y="269">200 Ada</text>
+</svg>

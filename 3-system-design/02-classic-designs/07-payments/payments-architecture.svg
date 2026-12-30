@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="pay-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="pay-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="40" width="120" height="50" rx="6" stroke="#888"/>
+    <rect x="200" y="40" width="160" height="50" rx="6" stroke="#0d7a5f"/>
+    <rect x="580" y="40" width="160" height="50" rx="6" stroke="#888"/>
+    <rect x="200" y="160" width="160" height="70" rx="6" stroke="#0d7a5f"/>
+    <rect x="410" y="170" width="150" height="50" rx="6" stroke="#888"/>
+    <rect x="580" y="280" width="160" height="50" rx="6" stroke="#888"/>
+    <rect x="10" y="280" width="150" height="50" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="70" y="61">checkout</text>
+    <text x="70" y="77" font-size="11">Idempotency-Key</text>
+    <text x="280" y="61" fill="#0d7a5f">payment API</text>
+    <text x="280" y="77" font-size="11">state machine</text>
+    <text x="660" y="61">payment provider</text>
+    <text x="660" y="77" font-size="11">cards, wallets</text>
+    <text x="280" y="183" fill="#0d7a5f">Postgres</text>
+    <text x="280" y="199" font-size="11">payments, ledger,</text>
+    <text x="280" y="215" font-size="11">idempotency, outbox</text>
+    <text x="485" y="191">webhook handler</text>
+    <text x="485" y="207" font-size="11">verify signature</text>
+    <text x="660" y="301">reconciler</text>
+    <text x="660" y="317" font-size="11">pending + daily files</text>
+    <text x="85" y="301">event bus</text>
+    <text x="85" y="317" font-size="11">orders, emails</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M130,65 L200,65" stroke="#0d7a5f" marker-end="url(#pay-arrow-accent)"/>
+    <path d="M360,65 L580,65" stroke="#0d7a5f" marker-end="url(#pay-arrow-accent)"/>
+    <path d="M280,90 L280,160" stroke="#0d7a5f" marker-end="url(#pay-arrow-accent)"/>
+    <path d="M630,90 L520,170" stroke="#888" marker-end="url(#pay-arrow)"/>
+    <path d="M410,195 L360,195" stroke="#888" marker-end="url(#pay-arrow)"/>
+    <path d="M660,280 L660,90" stroke="#888" marker-end="url(#pay-arrow)" marker-start="url(#pay-arrow)"/>
+    <path d="M580,300 L360,225" stroke="#888" marker-end="url(#pay-arrow)"/>
+    <path d="M200,215 L100,280" stroke="#888" marker-end="url(#pay-arrow)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="470" y="58" text-anchor="middle" fill="#0d7a5f">charge, reference = payment id</text>
+    <text x="288" y="130" text-anchor="start" fill="#0d7a5f">one transaction</text>
+    <text x="585" y="140" text-anchor="start">webhook</text>
+    <text x="652" y="245" text-anchor="end">look up by reference</text>
+    <text x="652" y="260" text-anchor="end">settlement files</text>
+    <text x="470" y="285" text-anchor="middle">settle</text>
+    <text x="140" y="248" text-anchor="end">outbox relay</text>
+  </g>
+</svg>

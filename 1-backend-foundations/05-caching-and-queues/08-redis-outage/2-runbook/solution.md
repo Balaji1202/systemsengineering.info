@@ -1,0 +1,9 @@
+One possible runbook:
+
+1. **Symptom**: alert "Redis circuit breaker open for more than 1 minute" or "Redis error rate above 5% for 2 minutes". Users may see slightly stale data; errors and latency should stay normal.
+2. **Confirm**: check Redis health (`redis-cli PING` from an application host; does it answer quickly, slowly, or not at all?), the breaker's state per instance, the local cache hit ratio, and database queries per second against its known capacity (about 200 per second here).
+3. **Safe first action**: if the breaker is open and database load is under capacity, the service is degraded but safe; restore Redis (restart it, fail over to a replica) without touching the database. If database load is near capacity, enable load shedding or lengthen the local cache TTL. Don't restart application instances: that empties their local caches and makes things worse.
+4. **Verify recovery**: the breaker closes on all instances, Redis hit ratio returns to its normal level, database queries per second drop back to normal, p99 is back to baseline. Watch for a refill surge in the first minutes after Redis returns empty.
+5. **Escalate**: if the database stays above 80% of capacity for 10 minutes, or Redis isn't back within 30 minutes, page the database owner and the service lead.
+
+Against `hang`: a hang doesn't produce connection errors, only timeouts, so step 1's alert must count timeouts as errors (the breaker does, which is why alerting on the breaker's state is better than on "connection refused"). Step 2's `PING` hangs rather than failing, which is itself the diagnosis: the server accepts connections but doesn't answer. Without the breaker, the engineer would see p99 latency of several seconds while Redis's own dashboards look idle, which is confusing at 3 a.m.; the runbook should mention "slow PING or no reply" explicitly.

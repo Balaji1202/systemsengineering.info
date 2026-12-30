@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" font-family="system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ci-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <text x="20" y="30" fill="#888">tag (movable)</text>
+  <rect x="20" y="45" width="150" height="44" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="95" y="72" text-anchor="middle" fill="#0d7a5f">orders:3f9a1c2</text>
+  <line x1="170" y1="67" x2="215" y2="67" stroke="#888" stroke-width="1.5" marker-end="url(#ci-arrow)"/>
+  <rect x="220" y="45" width="150" height="44" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="295" y="64" text-anchor="middle" fill="#888">image index</text>
+  <text x="295" y="81" text-anchor="middle" fill="#888" font-size="12">sha256:daac…</text>
+  <line x1="370" y1="60" x2="425" y2="40" stroke="#888" stroke-width="1.5" marker-end="url(#ci-arrow)"/>
+  <line x1="370" y1="74" x2="425" y2="104" stroke="#888" stroke-width="1.5" marker-end="url(#ci-arrow)"/>
+  <rect x="430" y="18" width="150" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="505" y="43" text-anchor="middle" fill="#888">manifest amd64</text>
+  <rect x="430" y="86" width="150" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="505" y="111" text-anchor="middle" fill="#888">manifest arm64</text>
+  <line x1="505" y1="126" x2="505" y2="150" stroke="#888" stroke-width="1.5" marker-end="url(#ci-arrow)"/>
+  <rect x="600" y="160" width="100" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="650" y="185" text-anchor="middle" fill="#888">config</text>
+  <line x1="580" y1="120" x2="640" y2="157" stroke="#888" stroke-width="1.5" marker-end="url(#ci-arrow)"/>
+  <rect x="420" y="155" width="170" height="30" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="505" y="175" text-anchor="middle" fill="#0d7a5f">classes (changes often)</text>
+  <rect x="420" y="185" width="170" height="30" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="505" y="205" text-anchor="middle" fill="#888">dependency jars</text>
+  <rect x="420" y="215" width="170" height="30" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="505" y="235" text-anchor="middle" fill="#888">JRE</text>
+  <rect x="420" y="245" width="170" height="30" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="505" y="265" text-anchor="middle" fill="#888">OS base</text>
+  <text x="400" y="220" text-anchor="end" fill="#888">layers, each a tar</text>
+  <text x="400" y="238" text-anchor="end" fill="#888">named by its sha256</text>
+</svg>

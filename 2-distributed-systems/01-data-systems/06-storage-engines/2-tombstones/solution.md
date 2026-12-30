@@ -1,0 +1,5 @@
+1. The key may also exist in older SSTables on disk. If the memtable simply forgot it, the next read would fall through to an older file and find the old value: the deleted key would come back. A tombstone in a newer place shadows every older version.
+
+2. **No.** The oldest SSTable, not part of the merge, may still hold a value for that key. If the tombstone is dropped, that old value reappears. A tombstone can be dropped only when the compaction includes every file that might hold an older version of the key. (Distributed stores like Cassandra add another condition: the tombstone must also have reached every replica, which is why they keep tombstones for a grace period.)
+
+3. Every finished job leaves a tombstone. "Read the oldest job" starts at the beginning of the key range, where thousands of tombstones for deleted jobs sit, and must read past all of them to find the first live row. Reads get slower until compaction (after the grace period) removes them. Queue-like delete-heavy workloads are a poor fit for LSM stores; [message queues](info:message-queues) are built for this.

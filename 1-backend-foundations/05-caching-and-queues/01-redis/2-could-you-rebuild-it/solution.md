@@ -1,0 +1,6 @@
+1. **Product pages** can be rebuilt from PostgreSQL. Losing them costs a burst of database load, nothing more. Use `allkeys-lru` (or `allkeys-lfu`), TTLs on every key, and no persistence.
+2. **Sessions** can't be rebuilt. Losing them logs every user out, which is annoying but not a disaster for most shops. Use `noeviction` (evicting a session logs someone out at random), give sessions a TTL equal to their lifetime, and turn on the AOF with `everysec`, plus a replica if logouts are costly.
+3. **Email jobs** can't be rebuilt, and losing them means customers never get receipts. This needs `noeviction`, an AOF, and replication. Better still, record the jobs in PostgreSQL in the same transaction as the order, and treat Redis as a fast way to hand them to workers. [Message queues](info:message-queues) and [a reliable job worker](info:job-worker) come back to this.
+4. **Rate-limit counters** are rebuilt automatically: after a loss, everyone starts with a fresh allowance for a minute. Use TTLs, no persistence, and either policy.
+
+One server for all four forces a single eviction policy on all of them. With `allkeys-lru`, a burst of cached pages can evict sessions and jobs; with `noeviction`, a full cache starts failing writes. Use at least two servers: a disposable cache (1 and 4) and a durable one (2 and 3).

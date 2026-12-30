@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="eg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="eg-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <rect x="20" y="70" width="150" height="70" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="95" y="100" text-anchor="middle" fill="#888">Sandbox</text>
+  <text x="95" y="118" text-anchor="middle" fill="#888" font-size="12">one route: the proxy</text>
+  <rect x="290" y="55" width="170" height="100" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="375" y="80" text-anchor="middle" fill="#0d7a5f">Egress proxy</text>
+  <text x="375" y="100" text-anchor="middle" fill="#888" font-size="12">allow-list hosts</text>
+  <text x="375" y="116" text-anchor="middle" fill="#888" font-size="12">resolve, refuse private IPs</text>
+  <text x="375" y="132" text-anchor="middle" fill="#888" font-size="12">log, rate-limit, add credentials</text>
+  <rect x="580" y="30" width="160" height="40" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="660" y="55" text-anchor="middle" fill="#888">api.osv.dev</text>
+  <rect x="580" y="110" width="160" height="40" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="660" y="135" text-anchor="middle" fill="#888">anything else</text>
+  <rect x="580" y="190" width="160" height="40" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="660" y="215" text-anchor="middle" fill="#888">10.x, 169.254.169.254</text>
+  <line x1="170" y1="105" x2="286" y2="105" stroke="#888" stroke-width="1.5" marker-end="url(#eg-arrow)"/>
+  <text x="228" y="97" text-anchor="middle" fill="#888" font-size="12">CONNECT</text>
+  <line x1="460" y1="80" x2="576" y2="52" stroke="#0d7a5f" stroke-width="2" marker-end="url(#eg-arrow-accent)"/>
+  <text x="520" y="55" text-anchor="middle" fill="#0d7a5f" font-size="12">allowed</text>
+  <line x1="460" y1="120" x2="530" y2="128" stroke="#888" stroke-width="1.5"/>
+  <text x="545" y="132" fill="#888" font-size="16">✕</text>
+  <line x1="460" y1="140" x2="530" y2="200" stroke="#888" stroke-width="1.5"/>
+  <text x="535" y="210" fill="#888" font-size="16">✕</text>
+  <line x1="20" y1="180" x2="170" y2="180" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="95" y="200" text-anchor="middle" fill="#888" font-size="12">no other interface,</text>
+  <text x="95" y="216" text-anchor="middle" fill="#888" font-size="12">no direct DNS</text>
+</svg>

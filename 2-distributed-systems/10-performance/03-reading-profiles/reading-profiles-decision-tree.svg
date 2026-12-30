@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="rp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <rect x="220" y="10" width="200" height="36" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="320" y="33" fill="#888" text-anchor="middle">"It's slow"</text>
+  <line x1="320" y1="46" x2="320" y2="70" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <rect x="170" y="72" width="300" height="36" rx="6" fill="none" stroke="#888"/>
+  <text x="320" y="95" fill="#888" text-anchor="middle">1. For everyone, or one segment?</text>
+  <line x1="320" y1="108" x2="320" y2="132" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <rect x="170" y="134" width="300" height="36" rx="6" fill="none" stroke="#888"/>
+  <text x="320" y="157" fill="#888" text-anchor="middle">2. Server time = client time?</text>
+  <line x1="470" y1="152" x2="508" y2="152" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <text x="490" y="145" fill="#888" text-anchor="middle" font-size="11">no</text>
+  <rect x="510" y="134" width="120" height="36" rx="6" fill="none" stroke="#888"/>
+  <text x="570" y="150" fill="#888" text-anchor="middle" font-size="12">network, LB,</text>
+  <text x="570" y="164" fill="#888" text-anchor="middle" font-size="12">queue before you</text>
+  <line x1="320" y1="170" x2="320" y2="194" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <text x="332" y="187" fill="#888" font-size="11">yes</text>
+  <rect x="170" y="196" width="300" height="36" rx="6" fill="none" stroke="#888"/>
+  <text x="320" y="219" fill="#888" text-anchor="middle">3. Is the CPU saturated?</text>
+  <line x1="250" y1="232" x2="150" y2="270" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <text x="185" y="248" fill="#888" font-size="11">yes</text>
+  <rect x="40" y="272" width="200" height="36" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="140" y="295" fill="#888" text-anchor="middle">CPU profile (hot-methods)</text>
+  <line x1="390" y1="232" x2="490" y2="270" stroke="#888" marker-end="url(#rp-arrow)"/>
+  <text x="455" y="248" fill="#888" font-size="11">no</text>
+  <rect x="400" y="272" width="200" height="36" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="500" y="289" fill="#888" text-anchor="middle">waiting: traces, wait</text>
+  <text x="500" y="302" fill="#888" text-anchor="middle">events, thread dump</text>
+  <rect x="170" y="340" width="300" height="36" rx="6" fill="none" stroke="#888"/>
+  <text x="320" y="356" fill="#888" text-anchor="middle">Always: 5. memory and GC?</text>
+  <text x="320" y="370" fill="#888" text-anchor="middle">6. what changed?</text>
+</svg>

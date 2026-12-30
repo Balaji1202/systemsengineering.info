@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="ka-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <rect x="10" y="40" width="90" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="55" y="65" text-anchor="middle" fill="#888">kubectl</text>
+  <line x1="100" y1="60" x2="175" y2="60" stroke="#888" stroke-width="1.5" marker-end="url(#ka-arrow)"/>
+  <text x="138" y="52" text-anchor="middle" fill="#888" font-size="11">apply</text>
+  <rect x="160" y="10" width="590" height="125" rx="8" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="170" y="128" fill="#888" font-size="12">control plane</text>
+  <rect x="180" y="35" width="130" height="50" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="245" y="65" text-anchor="middle" fill="#0d7a5f">API server</text>
+  <line x1="310" y1="60" x2="365" y2="60" stroke="#888" stroke-width="1.5" marker-end="url(#ka-arrow)" marker-start="url(#ka-arrow)"/>
+  <rect x="370" y="35" width="100" height="50" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="420" y="57" text-anchor="middle" fill="#888">etcd</text>
+  <text x="420" y="74" text-anchor="middle" fill="#888" font-size="11">desired + actual</text>
+  <rect x="500" y="22" width="110" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="555" y="47" text-anchor="middle" fill="#888">scheduler</text>
+  <rect x="500" y="72" width="235" height="40" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="617" y="97" text-anchor="middle" fill="#888">controllers (Deployment, ReplicaSet…)</text>
+  <path d="M500,42 C480,42 470,20 245,20 L245,33" fill="none" stroke="#888" stroke-width="1.2" marker-end="url(#ka-arrow)"/>
+  <line x1="500" y1="98" x2="312" y2="75" stroke="#888" stroke-width="1.2" marker-end="url(#ka-arrow)"/>
+  <text x="400" y="104" fill="#888" font-size="11">watch, act</text>
+  <line x1="230" y1="85" x2="175" y2="175" stroke="#888" stroke-width="1.5" marker-end="url(#ka-arrow)"/>
+  <line x1="260" y1="85" x2="520" y2="175" stroke="#888" stroke-width="1.5" marker-end="url(#ka-arrow)"/>
+  <text x="330" y="150" fill="#888" font-size="11">kubelets watch their pods, report status</text>
+  <rect x="20" y="180" width="320" height="140" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="30" y="200" fill="#888">node 1</text>
+  <rect x="40" y="210" width="120" height="34" rx="5" fill="none" stroke="#888" stroke-width="1.2"/>
+  <text x="100" y="232" text-anchor="middle" fill="#888" font-size="13">kubelet</text>
+  <rect x="180" y="210" width="140" height="34" rx="5" fill="none" stroke="#888" stroke-width="1.2"/>
+  <text x="250" y="232" text-anchor="middle" fill="#888" font-size="13">containerd</text>
+  <rect x="40" y="260" width="120" height="44" rx="5" fill="none" stroke="#0d7a5f" stroke-width="1.8"/>
+  <text x="100" y="287" text-anchor="middle" fill="#0d7a5f" font-size="13">pod orders-a</text>
+  <rect x="180" y="260" width="140" height="44" rx="5" fill="none" stroke="#0d7a5f" stroke-width="1.8"/>
+  <text x="250" y="287" text-anchor="middle" fill="#0d7a5f" font-size="13">pod orders-b</text>
+  <rect x="420" y="180" width="320" height="140" rx="8" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="430" y="200" fill="#888">node 2</text>
+  <rect x="440" y="210" width="120" height="34" rx="5" fill="none" stroke="#888" stroke-width="1.2"/>
+  <text x="500" y="232" text-anchor="middle" fill="#888" font-size="13">kubelet</text>
+  <rect x="580" y="210" width="140" height="34" rx="5" fill="none" stroke="#888" stroke-width="1.2"/>
+  <text x="650" y="232" text-anchor="middle" fill="#888" font-size="13">containerd</text>
+  <rect x="440" y="260" width="120" height="44" rx="5" fill="none" stroke="#0d7a5f" stroke-width="1.8"/>
+  <text x="500" y="287" text-anchor="middle" fill="#0d7a5f" font-size="13">pod orders-c</text>
+</svg>

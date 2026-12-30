@@ -1,0 +1,6 @@
+1. **Internet to load balancer**: the browser connects to the load balancer's public address in a public subnet. The public route table's route to the internet gateway makes this possible; `lb_https` allows 443 in.
+2. **Load balancer to API**: the load balancer opens a connection to an API instance in an app subnet on 8080. `lb_to_app` allows it out of `lb`, `app_from_lb` allows it into `app`. Both subnets are in the same VPC, so the local route handles it.
+3. **API to Postgres**: the API connects to 5432 in a data subnet. `app_to_db` (out of `app`) and `db_from_app` (into `db`).
+4. **The way back**: security groups are stateful, so the replies on each of these connections are allowed without extra rules, all the way back to the browser.
+
+The laptop rule: the data subnets have no route to an internet gateway, so packets from the laptop can't reach the database however permissive its security group is, and the database has no public IP to aim at anyway. Two independent controls (routing and the firewall) both have to be wrong for the database to be exposed. That's defense in depth. The right way for the developer is a session through a managed bastion or session service into the VPC, with their own credentials and an audit log.

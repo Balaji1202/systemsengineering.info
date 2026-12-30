@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" font-family="system-ui, sans-serif" font-size="12" fill="#888">
+  <text x="20" y="22" font-size="12">index</text>
+  <g text-anchor="middle">
+    <text x="135" y="22">1</text><text x="185" y="22">2</text><text x="235" y="22">3</text><text x="285" y="22">4</text>
+    <text x="335" y="22">5</text><text x="385" y="22">6</text><text x="435" y="22">7</text><text x="485" y="22">8</text>
+  </g>
+  <g font-size="13">
+    <text x="20" y="55" fill="#0d7a5f" font-weight="bold">leader</text>
+    <text x="20" y="100">follower A</text>
+    <text x="20" y="145">follower B</text>
+    <text x="20" y="190">follower C</text>
+    <text x="20" y="235">follower D</text>
+  </g>
+  <!-- cell helper: width 50, height 36 ; text: term + cmd -->
+  <g fill="none" stroke="#888">
+    <!-- leader: 1 1 1 2 3 3 3 3 -->
+    <rect x="110" y="32" width="50" height="36"/><rect x="160" y="32" width="50" height="36"/><rect x="210" y="32" width="50" height="36"/><rect x="260" y="32" width="50" height="36"/><rect x="310" y="32" width="50" height="36"/><rect x="360" y="32" width="50" height="36"/><rect x="410" y="32" width="50" height="36"/><rect x="460" y="32" width="50" height="36"/>
+    <!-- A: 1 1 1 2 3 3 3 3 (all) -->
+    <rect x="110" y="77" width="50" height="36"/><rect x="160" y="77" width="50" height="36"/><rect x="210" y="77" width="50" height="36"/><rect x="260" y="77" width="50" height="36"/><rect x="310" y="77" width="50" height="36"/><rect x="360" y="77" width="50" height="36"/><rect x="410" y="77" width="50" height="36"/><rect x="460" y="77" width="50" height="36"/>
+    <!-- B: 1 1 1 2 3 -->
+    <rect x="110" y="122" width="50" height="36"/><rect x="160" y="122" width="50" height="36"/><rect x="210" y="122" width="50" height="36"/><rect x="260" y="122" width="50" height="36"/><rect x="310" y="122" width="50" height="36"/>
+    <!-- C: 1 1 1 2 3 3 3 -->
+    <rect x="110" y="167" width="50" height="36"/><rect x="160" y="167" width="50" height="36"/><rect x="210" y="167" width="50" height="36"/><rect x="260" y="167" width="50" height="36"/><rect x="310" y="167" width="50" height="36"/><rect x="360" y="167" width="50" height="36"/><rect x="410" y="167" width="50" height="36"/>
+    <!-- D: 1 1 -->
+    <rect x="110" y="212" width="50" height="36"/><rect x="160" y="212" width="50" height="36"/>
+  </g>
+  <g text-anchor="middle" font-size="11">
+    <!-- leader -->
+    <text x="135" y="48">1</text><text x="135" y="62">x←3</text>
+    <text x="185" y="48">1</text><text x="185" y="62">y←1</text>
+    <text x="235" y="48">1</text><text x="235" y="62">y←9</text>
+    <text x="285" y="48">2</text><text x="285" y="62">x←2</text>
+    <text x="335" y="48">3</text><text x="335" y="62">x←0</text>
+    <text x="385" y="48">3</text><text x="385" y="62">y←7</text>
+    <text x="435" y="48">3</text><text x="435" y="62">x←5</text>
+    <text x="485" y="48">3</text><text x="485" y="62">x←4</text>
+    <!-- A -->
+    <text x="135" y="93">1</text><text x="135" y="107">x←3</text>
+    <text x="185" y="93">1</text><text x="185" y="107">y←1</text>
+    <text x="235" y="93">1</text><text x="235" y="107">y←9</text>
+    <text x="285" y="93">2</text><text x="285" y="107">x←2</text>
+    <text x="335" y="93">3</text><text x="335" y="107">x←0</text>
+    <text x="385" y="93">3</text><text x="385" y="107">y←7</text>
+    <text x="435" y="93">3</text><text x="435" y="107">x←5</text>
+    <text x="485" y="93">3</text><text x="485" y="107">x←4</text>
+    <!-- B -->
+    <text x="135" y="138">1</text><text x="135" y="152">x←3</text>
+    <text x="185" y="138">1</text><text x="185" y="152">y←1</text>
+    <text x="235" y="138">1</text><text x="235" y="152">y←9</text>
+    <text x="285" y="138">2</text><text x="285" y="152">x←2</text>
+    <text x="335" y="138">3</text><text x="335" y="152">x←0</text>
+    <!-- C -->
+    <text x="135" y="183">1</text><text x="135" y="197">x←3</text>
+    <text x="185" y="183">1</text><text x="185" y="197">y←1</text>
+    <text x="235" y="183">1</text><text x="235" y="197">y←9</text>
+    <text x="285" y="183">2</text><text x="285" y="197">x←2</text>
+    <text x="335" y="183">3</text><text x="335" y="197">x←0</text>
+    <text x="385" y="183">3</text><text x="385" y="197">y←7</text>
+    <text x="435" y="183">3</text><text x="435" y="197">x←5</text>
+    <!-- D -->
+    <text x="135" y="228">1</text><text x="135" y="242">x←3</text>
+    <text x="185" y="228">1</text><text x="185" y="242">y←1</text>
+  </g>
+  <rect x="108" y="28" width="354" height="224" fill="none" stroke="#0d7a5f" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="530" y="120" fill="#0d7a5f" font-size="12">committed:</text>
+  <text x="530" y="136" fill="#0d7a5f" font-size="12">1 to 7 are on</text>
+  <text x="530" y="152" fill="#0d7a5f" font-size="12">a majority</text>
+  <text x="530" y="168" fill="#0d7a5f" font-size="12">(leader, A, C)</text>
+</svg>

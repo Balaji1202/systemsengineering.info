@@ -1,0 +1,5 @@
+- **Source:** the Postgres tables `orders`, `order_items`, `customers`.
+- **Copy:** both reports are daily or monthly, so a nightly batch is enough. A job exports the previous day's new and changed rows (by `updated_at`) and loads them into the warehouse. Change data capture would give minutes of freshness, but nobody needs it here.
+- **Store:** a columnar warehouse or engine (BigQuery, Snowflake, ClickHouse, or DuckDB over Parquet files for a small store). Orders become a wide fact table with the customer's first-purchase month precomputed for the cohort report.
+- **Freshness:** "yesterday's data by 6 a.m." Write it down as the pipeline's target.
+- **Silent failures:** the nightly job fails and the dashboards keep showing three-day-old numbers, with nobody noticing; or rows updated without touching `updated_at` (a refund applied by a script) never get copied, so revenue is overstated. Defenses: alert on the newest loaded timestamp, and reconcile totals against the source once a day.

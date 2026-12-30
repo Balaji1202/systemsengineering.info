@@ -1,0 +1,6 @@
+1. **Exactly once.** The output record and the input offset commit in the same transaction. A crash before the commit aborts both, and the input is processed again; the aborted output is invisible to `read_committed` readers.
+2. **At least once**, and that's fine. A read has no effect, so repeating it after a crash costs only time. (If the lookup's answer changes between attempts, the output reflects the attempt that committed.)
+3. **At least once.** The email is sent outside Kafka. If the process crashes after sending and before `commitTransaction()`, the batch is redone and the email goes out again. A crash can't lose it, because the input offset only advances when the transaction commits after the send.
+4. **At least once.** A `read_uncommitted` consumer also sees records from aborted transactions, so after a crash it sees the redone batch twice.
+
+The email needs its own idempotency: an idempotency key derived from the order id if the email provider supports one, or a `sent_emails (order_id PRIMARY KEY)` table checked before sending and written after. Even better, move the email out of this pipeline: a separate consumer of `orders.enriched` sends it, with its own dedup, so the enricher stays a pure Kafka-to-Kafka job.

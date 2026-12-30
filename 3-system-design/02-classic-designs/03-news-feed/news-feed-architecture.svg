@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="nf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="nf-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="30" width="90" height="44" rx="6" stroke="#888"/>
+    <rect x="150" y="30" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="330" y="30" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="150" y="120" width="120" height="44" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+    <rect x="330" y="120" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="510" y="120" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="510" y="30" width="120" height="44" rx="6" stroke="#888"/>
+    <rect x="10" y="250" width="90" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="150" y="250" width="140" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="510" y="250" width="120" height="44" rx="6" stroke="#0d7a5f"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="55" y="57">author</text>
+    <text x="210" y="50">post service</text>
+    <text x="210" y="66" font-size="11">assigns post id</text>
+    <text x="390" y="50">posts store</text>
+    <text x="390" y="66" font-size="11">+ post cache</text>
+    <text x="210" y="140">post events</text>
+    <text x="210" y="156" font-size="11">queue</text>
+    <text x="390" y="140">fan-out workers</text>
+    <text x="390" y="156" font-size="11">idempotent</text>
+    <text x="570" y="140">feed store</text>
+    <text x="570" y="156" font-size="11">ids per user, capped</text>
+    <text x="570" y="50">social graph</text>
+    <text x="570" y="66" font-size="11">followers</text>
+    <text x="55" y="277" fill="#0d7a5f">reader</text>
+    <text x="220" y="270" fill="#0d7a5f">feed service</text>
+    <text x="220" y="286" font-size="11">merge + hydrate</text>
+    <text x="570" y="270" fill="#0d7a5f">celebrity posts</text>
+    <text x="570" y="286" font-size="11">pulled at read time</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M100,52 L150,52" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M270,52 L330,52" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M210,74 L210,120" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M270,142 L330,142" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M450,130 L515,74" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M450,148 L510,148" stroke="#888" marker-end="url(#nf-arrow)"/>
+    <path d="M100,272 L150,272" stroke="#0d7a5f" marker-end="url(#nf-arrow-accent)"/>
+    <path d="M290,262 L520,164" stroke="#0d7a5f" marker-end="url(#nf-arrow-accent)"/>
+    <path d="M290,280 L510,280" stroke="#0d7a5f" marker-end="url(#nf-arrow-accent)"/>
+    <path d="M300,250 L300,95 L345,74" stroke="#0d7a5f" marker-end="url(#nf-arrow-accent)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="455" y="95">who follows?</text>
+    <text x="335" y="180">push id (small accounts)</text>
+    <text x="410" y="240" fill="#0d7a5f">read my list</text>
+    <text x="345" y="300" fill="#0d7a5f">pull a few big accounts</text>
+    <text x="306" y="200" fill="#0d7a5f">hydrate</text>
+  </g>
+</svg>

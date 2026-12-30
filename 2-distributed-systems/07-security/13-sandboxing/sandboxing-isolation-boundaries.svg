@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="system-ui, sans-serif" font-size="13">
+  <g fill="#888" text-anchor="middle" font-size="14">
+    <text x="95" y="24">Process</text>
+    <text x="285" y="24">Container</text>
+    <text x="475" y="24">gVisor</text>
+    <text x="665" y="24">MicroVM</text>
+  </g>
+  <g fill="none" stroke="#888" stroke-width="1.5">
+    <!-- untrusted code boxes -->
+    <rect x="25" y="40" width="140" height="40"/>
+    <rect x="215" y="40" width="140" height="40"/>
+    <rect x="405" y="40" width="140" height="40"/>
+    <rect x="595" y="40" width="140" height="40"/>
+    <!-- container layer -->
+    <rect x="215" y="95" width="140" height="40"/>
+    <!-- gvisor -->
+    <rect x="405" y="95" width="140" height="40"/>
+    <rect x="405" y="150" width="140" height="40"/>
+    <!-- microvm -->
+    <rect x="595" y="95" width="140" height="40"/>
+    <rect x="595" y="150" width="140" height="40"/>
+    <!-- host kernel -->
+    <rect x="25" y="260" width="710" height="40"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="95" y="65">untrusted code</text>
+    <text x="285" y="65">untrusted code</text>
+    <text x="475" y="65">untrusted code</text>
+    <text x="665" y="65">untrusted code</text>
+    <text x="285" y="112">namespaces, cgroups,</text>
+    <text x="285" y="127">seccomp, no root</text>
+    <text x="475" y="120">user-space kernel</text>
+    <text x="475" y="175">small syscall filter</text>
+    <text x="665" y="120">guest kernel</text>
+    <text x="665" y="175">hypervisor + VMM</text>
+    <text x="380" y="285">host kernel (shared by everything on the machine)</text>
+  </g>
+  <g stroke="#0d7a5f" stroke-width="2" fill="none">
+    <line x1="95" y1="80" x2="95" y2="256"/>
+    <line x1="285" y1="135" x2="285" y2="256"/>
+    <line x1="475" y1="190" x2="475" y2="256"/>
+    <line x1="665" y1="190" x2="665" y2="256"/>
+  </g>
+  <g fill="#0d7a5f" text-anchor="middle" font-size="12">
+    <text x="95" y="215">every syscall</text>
+    <text x="285" y="215">almost every syscall</text>
+    <text x="475" y="215">a few, from gVisor</text>
+    <text x="665" y="215">only via the VMM</text>
+  </g>
+</svg>

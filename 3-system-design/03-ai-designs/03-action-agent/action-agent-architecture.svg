@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 470" font-family="system-ui, sans-serif" font-size="13" role="img" aria-label="Action agent architecture">
+<title>Action agent architecture</title>
+<defs>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+</defs>
+<rect x="20" y="20" width="160" height="48" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="100.0" y="48.5" text-anchor="middle" fill="#888" font-weight="600">Ticket or chat</text>
+<rect x="220" y="20" width="200" height="48" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+<text x="320.0" y="40.5" text-anchor="middle" fill="#0d7a5f" font-weight="600">Agent run</text>
+<text x="320.0" y="56.5" text-anchor="middle" fill="#0d7a5f" font-size="12">investigates, proposes</text>
+<rect x="460" y="10" width="200" height="30" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="560.0" y="29.5" text-anchor="middle" fill="#888" font-weight="600">LLM gateway</text>
+<rect x="460" y="50" width="200" height="30" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="560.0" y="69.5" text-anchor="middle" fill="#888" font-weight="600">Read tools: orders, policy</text>
+<rect x="20" y="140" width="160" height="56" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="100.0" y="164.5" text-anchor="middle" fill="#888" font-weight="600">Postgres</text>
+<text x="100.0" y="180.5" text-anchor="middle" fill="#888" font-size="12">actions, events, outbox</text>
+<rect x="220" y="140" width="200" height="56" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+<text x="320.0" y="164.5" text-anchor="middle" fill="#0d7a5f" font-weight="600">Action service</text>
+<text x="320.0" y="180.5" text-anchor="middle" fill="#0d7a5f" font-size="12">policy, state machine</text>
+<rect x="460" y="140" width="170" height="56" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="545.0" y="164.5" text-anchor="middle" fill="#888" font-weight="600">Approval UI</text>
+<text x="545.0" y="180.5" text-anchor="middle" fill="#888" font-size="12">the exact action</text>
+<rect x="670" y="140" width="150" height="56" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="745.0" y="164.5" text-anchor="middle" fill="#888" font-weight="600">Approvers</text>
+<text x="745.0" y="180.5" text-anchor="middle" fill="#888" font-size="12">support leads</text>
+<rect x="20" y="270" width="160" height="56" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="100.0" y="294.5" text-anchor="middle" fill="#888" font-weight="600">Audit log</text>
+<text x="100.0" y="310.5" text-anchor="middle" fill="#888" font-size="12">append-only</text>
+<rect x="220" y="270" width="200" height="56" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+<text x="320.0" y="294.5" text-anchor="middle" fill="#0d7a5f" font-weight="600">Executor</text>
+<text x="320.0" y="310.5" text-anchor="middle" fill="#0d7a5f" font-size="12">lease, idempotency key</text>
+<rect x="460" y="270" width="170" height="56" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="545.0" y="294.5" text-anchor="middle" fill="#888" font-weight="600">Reconciler</text>
+<text x="545.0" y="310.5" text-anchor="middle" fill="#888" font-size="12">compares with provider</text>
+<rect x="20" y="400" width="170" height="48" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="105.0" y="420.5" text-anchor="middle" fill="#888" font-weight="600">Carrier API</text>
+<text x="105.0" y="436.5" text-anchor="middle" fill="#888" font-size="12">return labels</text>
+<rect x="220" y="400" width="170" height="48" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="305.0" y="420.5" text-anchor="middle" fill="#888" font-weight="600">Booking API</text>
+<text x="305.0" y="436.5" text-anchor="middle" fill="#888" font-size="12">delivery slots</text>
+<rect x="420" y="400" width="170" height="48" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="505.0" y="428.5" text-anchor="middle" fill="#888" font-weight="600">Payment provider</text>
+<rect x="620" y="400" width="200" height="48" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+<text x="720.0" y="420.5" text-anchor="middle" fill="#888" font-weight="600">Customer notice</text>
+<text x="720.0" y="436.5" text-anchor="middle" fill="#888" font-size="12">via outbox</text>
+<line x1="180" y1="44" x2="220" y2="44" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="420" y1="25" x2="460" y2="25" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="420" y1="62" x2="460" y2="65" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="320" y1="68" x2="320" y2="140" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="220" y1="168" x2="180" y2="168" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="420" y1="168" x2="460" y2="168" stroke="#888" stroke-width="1.5" marker-end="url(#g)" marker-start="url(#g)"/>
+<line x1="630" y1="168" x2="670" y2="168" stroke="#888" stroke-width="1.5" marker-end="url(#g)" marker-start="url(#g)"/>
+<line x1="100" y1="196" x2="240" y2="270" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="220" y1="298" x2="180" y2="298" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="260" y1="326" x2="105" y2="400" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="320" y1="326" x2="305" y2="400" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="400" y1="326" x2="480" y2="400" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="545" y1="326" x2="535" y2="400" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<line x1="410" y1="326" x2="690" y2="400" stroke="#888" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="330" y="110" text-anchor="start" fill="#888" font-size="11.5">propose_refund(...)</text>
+<text x="140" y="240" text-anchor="end" fill="#888" font-size="11.5">claim approved</text>
+</svg>

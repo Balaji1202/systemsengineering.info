@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="ta-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="ta-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="40" width="120" height="50" rx="6" stroke="#888"/>
+    <rect x="180" y="40" width="120" height="50" rx="6" stroke="#0d7a5f"/>
+    <rect x="350" y="40" width="150" height="50" rx="6" stroke="#0d7a5f"/>
+    <rect x="580" y="40" width="150" height="50" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+    <rect x="10" y="240" width="120" height="50" rx="6" stroke="#888"/>
+    <rect x="180" y="240" width="140" height="50" rx="6" stroke="#888"/>
+    <rect x="370" y="240" width="140" height="50" rx="6" stroke="#888"/>
+    <rect x="580" y="240" width="150" height="50" rx="6" stroke="#888"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="70" y="61">client</text>
+    <text x="70" y="77" font-size="11">debounce, cancel</text>
+    <text x="240" y="61" fill="#0d7a5f">edge cache</text>
+    <text x="240" y="77" font-size="11">short prefixes</text>
+    <text x="425" y="61" fill="#0d7a5f">suggestion service</text>
+    <text x="425" y="77" font-size="11">in-memory index</text>
+    <text x="655" y="61">trending index</text>
+    <text x="655" y="77" font-size="11">minutes old, small</text>
+    <text x="70" y="261">query logs</text>
+    <text x="70" y="277" font-size="11">submitted searches</text>
+    <text x="250" y="261">aggregation</text>
+    <text x="250" y="277" font-size="11">decayed counts, filters</text>
+    <text x="440" y="261">index builder</text>
+    <text x="440" y="277" font-size="11">top-k per prefix</text>
+    <text x="655" y="261">snapshot store</text>
+    <text x="655" y="277" font-size="11">versioned files</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M130,65 L180,65" stroke="#0d7a5f" marker-end="url(#ta-arrow-accent)"/>
+    <path d="M300,65 L350,65" stroke="#0d7a5f" marker-end="url(#ta-arrow-accent)"/>
+    <path d="M500,65 L580,65" stroke="#888" marker-end="url(#ta-arrow)" marker-start="url(#ta-arrow)"/>
+    <path d="M70,90 L70,240" stroke="#888" marker-end="url(#ta-arrow)"/>
+    <path d="M130,265 L180,265" stroke="#888" marker-end="url(#ta-arrow)"/>
+    <path d="M320,265 L370,265" stroke="#888" marker-end="url(#ta-arrow)"/>
+    <path d="M510,265 L580,265" stroke="#888" marker-end="url(#ta-arrow)"/>
+    <path d="M640,240 L470,90" stroke="#888" marker-end="url(#ta-arrow)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="155" y="84" text-anchor="middle" fill="#0d7a5f">?q=ap</text>
+    <text x="512" y="58" text-anchor="start">merge</text>
+    <text x="78" y="170" text-anchor="start">search events</text>
+    <text x="568" y="170" text-anchor="start">load, then swap</text>
+    <text x="140" y="225" text-anchor="start">offline, every few hours</text>
+    <text x="20" y="25" text-anchor="start" fill="#0d7a5f">online, every keystroke</text>
+  </g>
+</svg>

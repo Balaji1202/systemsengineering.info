@@ -1,0 +1,7 @@
+In a user namespace, user ids are mapped: uid 0 *inside* is some unprivileged uid *outside* (your own with `--map-root-user`, or a dedicated range such as 100000-165535). Capabilities granted inside apply only to resources the namespace owns.
+
+- **What "root" means inside**: the setup script would run as root over its own mount, UTS and network namespaces, so mounting tmpfs, bind-mounting, `chroot` and setting the hostname keep working. But as far as the host is concerned, every process is the unprivileged mapped uid. Files it could somehow reach on the host are accessed as that uid.
+- **What stops working without extra steps**: writing to host cgroup files from inside (the supervisor already does that from outside, which is fine), and mounting most file systems other than tmpfs, proc and bind mounts. Some distributions restrict unprivileged user namespaces, so the supervisor may still need to create them as root.
+- **What it protects against**: mistakes and escapes that rely on being host root. Today, if anything goes wrong *before* the final privilege drop (a bug in the setup script, an exploit in a mount helper), the code is real root on the host. With a user namespace, the worst case before the drop is an unprivileged user. It doesn't help against kernel bugs; user namespaces have themselves been a source of kernel vulnerabilities, which is why some hardened systems disable them.
+
+It's defense in depth: another layer that assumes the others may fail, at the cost of some setup complexity.

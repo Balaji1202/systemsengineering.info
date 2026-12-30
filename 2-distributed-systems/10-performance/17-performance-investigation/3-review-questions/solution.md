@@ -1,0 +1,9 @@
+1. Our tool is open-loop: it sends at a fixed rate and measures from the intended send time, so stalls are counted for every request that would have arrived during them. A closed-loop tool slows down when the server does and omits those requests (coordinated omission); on the same stalling server, a closed loop reported a p99 of 3.9 ms and an open loop 957 ms ([Load testing](info:load-testing)). I'd also ask which loop our usual tool uses.
+
+2. A CPU profile only shows threads that are running. The endpoint spent most of its time waiting for 101 database round trips, which don't appear as CPU at all; low CPU utilization with high latency means waiting ([Reading profiles](info:reading-profiles)). The query count and the per-request connection hold time pointed at the database.
+
+3. Identical code varies between runs: in our A/A test, the same code looked more than 1% slower in 36% of single-run comparisons, with a run-to-run spread of about 2% ([Performance regression testing](info:performance-regression-testing)). A regression needs several interleaved runs per side and a significance test; 8 runs per side detected a 2.5% change at p = 0.017.
+
+4. Per instance, `100 req/s × ~0.005 s ≈ 0.5` connections busy on average; across the fleet, `2,000 × 0.005 = 10`. A pool of 2 to 4 per instance (40 to 80 total) gives burst headroom and stays far below a typical `max_connections`. Then verify with a load test at that rate.
+
+5. Find out where the remaining time goes before changing anything: add `Server-Timing` ([The full path](info:full-path)) to split connection, query, and serialization time, and compare server time with client time. With the database 1 ms away and at least one round trip per request, under 5 ms means checking the query plan, considering a short-lived cache for the list ([Caching for performance](info:caching-performance)), and measuring whether the remaining time is in the HTTP layer instead.

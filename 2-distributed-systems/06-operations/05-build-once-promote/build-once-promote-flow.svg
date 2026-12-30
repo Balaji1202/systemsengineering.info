@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" font-family="system-ui, sans-serif" font-size="14">
+  <defs>
+    <marker id="bp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+  </defs>
+  <rect x="10" y="60" width="110" height="50" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="65" y="82" text-anchor="middle" fill="#888">commit</text>
+  <text x="65" y="100" text-anchor="middle" fill="#888" font-size="12">3f9a1c2</text>
+  <line x1="120" y1="85" x2="155" y2="85" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <rect x="160" y="60" width="130" height="50" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="225" y="82" text-anchor="middle" fill="#888">CI: build once</text>
+  <text x="225" y="100" text-anchor="middle" fill="#888" font-size="12">test, scan, SBOM, sign</text>
+  <line x1="290" y1="85" x2="325" y2="85" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <rect x="330" y="60" width="140" height="50" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="400" y="82" text-anchor="middle" fill="#0d7a5f">registry</text>
+  <text x="400" y="100" text-anchor="middle" fill="#0d7a5f" font-size="12">orders@sha256:8a62…</text>
+  <line x1="470" y1="85" x2="505" y2="85" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <rect x="510" y="60" width="100" height="50" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="560" y="82" text-anchor="middle" fill="#888">staging</text>
+  <text x="560" y="100" text-anchor="middle" fill="#888" font-size="12">auto + smoke</text>
+  <line x1="610" y1="85" x2="645" y2="85" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <rect x="650" y="60" width="100" height="50" rx="6" fill="none" stroke="#888" stroke-width="1.5"/>
+  <text x="700" y="82" text-anchor="middle" fill="#888">production</text>
+  <text x="700" y="100" text-anchor="middle" fill="#888" font-size="12">approved</text>
+  <text x="580" y="40" text-anchor="middle" fill="#0d7a5f" font-size="12">the same digest is promoted, never rebuilt</text>
+  <line x1="560" y1="190" x2="560" y2="115" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <line x1="700" y1="190" x2="700" y2="115" stroke="#888" stroke-width="1.5" marker-end="url(#bp-arrow)"/>
+  <rect x="510" y="190" width="100" height="44" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="560" y="217" text-anchor="middle" fill="#888" font-size="12">staging config</text>
+  <rect x="650" y="190" width="100" height="44" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="700" y="217" text-anchor="middle" fill="#888" font-size="12">prod config</text>
+</svg>

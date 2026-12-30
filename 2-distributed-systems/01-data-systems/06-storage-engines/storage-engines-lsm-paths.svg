@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" font-family="system-ui, sans-serif" font-size="14" fill="#888">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker>
+  </defs>
+  <text x="20" y="30" font-weight="600">Memory</text>
+  <text x="20" y="190" font-weight="600">Disk</text>
+  <line x1="20" y1="150" x2="700" y2="150" stroke="#888" stroke-dasharray="4 4"/>
+
+  <rect x="20" y="60" width="120" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="80" y="87" text-anchor="middle">put(key, value)</text>
+
+  <rect x="230" y="60" width="150" height="44" rx="6" fill="none" stroke="#0d7a5f" stroke-width="2"/>
+  <text x="305" y="80" text-anchor="middle" fill="#0d7a5f">memtable</text>
+  <text x="305" y="97" text-anchor="middle" font-size="12">sorted, in memory</text>
+
+  <rect x="20" y="210" width="120" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="80" y="230" text-anchor="middle">write-ahead log</text>
+  <text x="80" y="247" text-anchor="middle" font-size="12">append + fsync</text>
+
+  <path d="M80 104 L80 205" stroke="#888" marker-end="url(#a)"/>
+  <text x="88" y="140" font-size="12">1</text>
+  <path d="M140 82 L225 82" stroke="#888" marker-end="url(#a)"/>
+  <text x="178" y="76" font-size="12">2</text>
+
+  <rect x="230" y="210" width="80" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="270" y="237" text-anchor="middle">SSTable 3</text>
+  <rect x="330" y="210" width="80" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="370" y="237" text-anchor="middle">SSTable 2</text>
+  <rect x="430" y="210" width="80" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="470" y="237" text-anchor="middle">SSTable 1</text>
+  <text x="370" y="275" text-anchor="middle" font-size="12">immutable, sorted; newest on the left</text>
+
+  <path d="M305 104 L280 205" stroke="#888" marker-end="url(#a)"/>
+  <text x="300" y="165" font-size="12">flush when full</text>
+
+  <rect x="580" y="210" width="110" height="44" rx="6" fill="none" stroke="#888"/>
+  <text x="635" y="230" text-anchor="middle">merged table</text>
+  <text x="635" y="247" text-anchor="middle" font-size="12">no old versions</text>
+  <path d="M515 232 L575 232" stroke="#888" marker-end="url(#a)"/>
+  <text x="545" y="300" text-anchor="middle" font-size="12">compaction (background)</text>
+  <path d="M545 292 L545 240" stroke="#888" stroke-dasharray="3 3"/>
+
+  <text x="410" y="70" fill="#0d7a5f" font-size="12">get(key): memtable first, then SSTables</text>
+  <text x="410" y="86" fill="#0d7a5f" font-size="12">newest to oldest; the first hit wins;</text>
+  <text x="410" y="102" fill="#0d7a5f" font-size="12">Bloom filters skip files that can't match</text>
+</svg>

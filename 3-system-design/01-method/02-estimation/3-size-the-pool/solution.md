@@ -1,0 +1,5 @@
+**1. In flight.** Time per request W = 50 ms = 0.05 s. L = λ × W = 3,000 × 0.05 = **150 requests** in flight across the service, **25 per instance**. Platform threads would need 25 per instance plus headroom; with virtual threads the count is no concern.
+
+**2. Connections.** Each request holds a connection for 0.04 s. Connections busy = 3,000 × 0.04 = **120** across the service, **20 per instance**. A pool of about 25 to 30 per instance leaves room for variation (requests don't arrive evenly). The database sees up to 6 × 30 = **180 connections**, which is already a lot for Postgres; a pooler such as PgBouncer, or fewer instances with bigger pools, may be needed ([Connection pooling](info:connection-pooling)).
+
+**3. One instance down.** The 3,000 requests per second spread over 5 instances: 600 each, so **30 in flight and 24 busy connections per instance**. A pool sized at exactly 20 would now make requests queue for connections, W grows, and by Little's law L grows with it: the queue feeds itself. That's why you size for peak **with one instance missing**, not for the average with all of them.

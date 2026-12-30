@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" font-family="system-ui, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/></marker></defs>
+<text x="170" y="24" text-anchor="middle" font-size="14" fill="#888">choreography</text>
+<rect x="20" y="50" width="120" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="80" y="73" text-anchor="middle" font-size="12" fill="#888">orders</text>
+<rect x="200" y="50" width="120" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="260" y="73" text-anchor="middle" font-size="12" fill="#888">inventory</text>
+<rect x="200" y="160" width="120" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="260" y="183" text-anchor="middle" font-size="12" fill="#888">payments</text>
+<rect x="20" y="160" width="120" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="80" y="183" text-anchor="middle" font-size="12" fill="#888">shipping</text>
+<rect x="20" y="270" width="120" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="80" y="293" text-anchor="middle" font-size="12" fill="#888">notifications</text>
+<line x1="140" y1="68" x2="198" y2="68" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/><text x="170" y="60" text-anchor="middle" font-size="10" fill="#888">OrderPlaced</text>
+<line x1="260" y1="86" x2="260" y2="158" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/><text x="266" y="126" font-size="10" fill="#888">StockReserved</text>
+<line x1="200" y1="178" x2="142" y2="178" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/><text x="170" y="170" text-anchor="middle" font-size="10" fill="#888">Payment-</text><text x="170" y="210" text-anchor="middle" font-size="10" fill="#888">Captured</text>
+<line x1="80" y1="196" x2="80" y2="268" stroke="#888" stroke-width="1.5" marker-end="url(#a)"/><text x="86" y="236" font-size="10" fill="#888">ShipmentCreated</text>
+<line x1="360" y1="20" x2="360" y2="320" stroke="#888" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="545" y="24" text-anchor="middle" font-size="14" fill="#0d7a5f">orchestration</text>
+<rect x="475" y="140" width="140" height="50" rx="6" fill="none" stroke="#0d7a5f" stroke-width="1.8"/><text x="545" y="162" text-anchor="middle" font-size="12" fill="#0d7a5f">order orchestrator</text><text x="545" y="179" text-anchor="middle" font-size="10" fill="#0d7a5f">state per order</text>
+<rect x="390" y="50" width="110" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="445" y="73" text-anchor="middle" font-size="12" fill="#888">inventory</text>
+<rect x="590" y="50" width="110" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="645" y="73" text-anchor="middle" font-size="12" fill="#888">payments</text>
+<rect x="390" y="270" width="110" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="445" y="293" text-anchor="middle" font-size="12" fill="#888">shipping</text>
+<rect x="590" y="270" width="110" height="36" rx="4" fill="none" stroke="#888" stroke-width="1.5"/><text x="645" y="293" text-anchor="middle" font-size="12" fill="#888">notifications</text>
+<line x1="510" y1="140" x2="460" y2="88" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#g)"/><text x="470" y="125" text-anchor="end" font-size="10" fill="#0d7a5f">1 ReserveStock</text>
+<line x1="580" y1="140" x2="630" y2="88" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#g)"/><text x="618" y="125" font-size="10" fill="#0d7a5f">2 ChargeCard</text>
+<line x1="510" y1="190" x2="460" y2="268" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#g)"/><text x="470" y="238" text-anchor="end" font-size="10" fill="#0d7a5f">3 CreateShipment</text>
+<line x1="580" y1="190" x2="630" y2="268" stroke="#0d7a5f" stroke-width="1.5" marker-end="url(#g)"/><text x="618" y="238" font-size="10" fill="#0d7a5f">4 SendConfirmation</text>
+</svg>

@@ -1,0 +1,5 @@
+- **`orderId`**: larger than 2⁵³, so JavaScript's `JSON.parse` silently rounds it to a different id. The frontend would then fetch or update the wrong order (or a nonexistent one). Send it as a string: `"orderId": "1844674407370955161"`.
+- **`total`** and **`unitPrice`**: floating-point money. `24.995 × 2` isn't exactly `49.99` in binary floating point, and rounding half-cents differs between languages. Use integer minor units (`"totalCents": 4999`) or a decimal string (`"total": "49.99"`), always with the currency.
+- **`status`**: an enum. Fine today, but when the server adds `"RETURNED"`, a client with an exhaustive `switch` or a strict deserializer breaks. Clients must map unknown values to a safe default.
+- **`placedAt`**: a local, ambiguous format: no time zone, and `30/12` versus `12/30` depends on locale. Use ISO 8601 in UTC: `"2026-12-30T14:05:00Z"`.
+- **`giftMessage: null`**: does null mean "no message", or "this field was cleared", or would an absent field mean "unknown"? Agree on one meaning; many APIs omit the field when there's no value, and reserve explicit `null` for "cleared" in PATCH requests.

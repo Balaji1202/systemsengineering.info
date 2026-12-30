@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="system-ui, sans-serif" font-size="13">
+  <defs>
+    <marker id="us-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <marker id="us-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d7a5f"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke-width="1.5">
+    <rect x="10" y="125" width="90" height="44" rx="6" stroke="#888"/>
+    <rect x="150" y="40" width="110" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="310" y="40" width="130" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="490" y="40" width="110" height="44" rx="6" stroke="#0d7a5f"/>
+    <rect x="610" y="120" width="140" height="70" rx="6" stroke="#888"/>
+    <rect x="150" y="210" width="110" height="44" rx="6" stroke="#888"/>
+    <rect x="150" y="276" width="110" height="44" rx="6" stroke="#888"/>
+    <rect x="310" y="125" width="130" height="44" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+    <rect x="490" y="270" width="110" height="44" rx="6" stroke="#888" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#888" text-anchor="middle">
+    <text x="55" y="152">client</text>
+    <text x="205" y="60" fill="#0d7a5f">CDN / edge</text>
+    <text x="205" y="76" font-size="11">caches 302s</text>
+    <text x="375" y="60" fill="#0d7a5f">redirect service</text>
+    <text x="375" y="76" font-size="11">stateless</text>
+    <text x="545" y="60" fill="#0d7a5f">Redis cache</text>
+    <text x="545" y="76" font-size="11">hot codes</text>
+    <text x="680" y="145">link store</text>
+    <text x="680" y="162" font-size="11">sharded by code</text>
+    <text x="680" y="178" font-size="11">primary + replicas</text>
+    <text x="205" y="230">API service</text>
+    <text x="205" y="246" font-size="11">POST /v1/links</text>
+    <text x="205" y="296">ID allocator</text>
+    <text x="205" y="312" font-size="11">ranges per node</text>
+    <text x="375" y="145">click events</text>
+    <text x="375" y="161" font-size="11">queue</text>
+    <text x="545" y="290">analytics</text>
+    <text x="545" y="306" font-size="11">counters</text>
+  </g>
+  <g fill="none" stroke-width="1.5">
+    <path d="M100,135 L150,70" stroke="#0d7a5f" marker-end="url(#us-arrow-accent)"/>
+    <path d="M260,62 L310,62" stroke="#0d7a5f" marker-end="url(#us-arrow-accent)"/>
+    <path d="M440,62 L490,62" stroke="#0d7a5f" marker-end="url(#us-arrow-accent)"/>
+    <path d="M600,70 L650,120" stroke="#0d7a5f" marker-end="url(#us-arrow-accent)"/>
+    <path d="M375,84 L375,125" stroke="#888" marker-end="url(#us-arrow)"/>
+    <path d="M440,160 C500,190 520,230 540,270" stroke="#888" marker-end="url(#us-arrow)"/>
+    <path d="M100,160 L150,225" stroke="#888" marker-end="url(#us-arrow)"/>
+    <path d="M205,254 L205,276" stroke="#888" marker-end="url(#us-arrow)"/>
+    <path d="M260,230 L610,178" stroke="#888" marker-end="url(#us-arrow)"/>
+  </g>
+  <g fill="#888" font-size="11">
+    <text x="455" y="56">miss</text>
+    <text x="625" y="92">miss</text>
+    <text x="70" y="100" fill="#0d7a5f">GET /{code}</text>
+    <text x="120" y="205">create</text>
+    <text x="420" y="198">insert</text>
+  </g>
+</svg>
