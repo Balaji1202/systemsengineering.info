@@ -112,7 +112,14 @@ Short access tokens (5 to 15 minutes) limit what a stolen one is worth. Refresh 
 
 ## Walkthrough: PKCE by hand against Keycloak
 
-Login libraries hide every parameter. Doing the flow once without one means you can debug it when a library fails. We'll run **Keycloak**, an open-source identity provider, locally:
+Login libraries hide every parameter. Doing the flow once without one means you can debug it when a library fails. We'll run **Keycloak**, an open-source identity provider, locally. First pick two throwaway passwords, one for Keycloak's admin and one for the test user, and export them, so they stay out of your shell history and out of the commands below:
+
+```bash
+read -rs KC_ADMIN_PASSWORD && export KC_ADMIN_PASSWORD     # type a password, then Enter
+read -rs ALICE_PASSWORD && export ALICE_PASSWORD
+```
+
+Then start Keycloak:
 
 ```bash
 docker run -d --name kc -p 127.0.0.1:8180:8080 \
@@ -120,7 +127,7 @@ docker run -d --name kc -p 127.0.0.1:8180:8080 \
   quay.io/keycloak/keycloak:26.8 start-dev
 ```
 
-`start-dev` is Keycloak's development mode: HTTP, an embedded database, relaxed settings. Never run it in production. Configure it with its admin CLI, `kcadm.sh`, inside the container. A realm `lab`, a **public** client `spa` that requires PKCE with `S256` and accepts exactly one redirect URI, an optional scope `orders:read`, and a test user:
+Keycloak takes about half a minute to start; `docker logs kc` shows `Listening on: http://0.0.0.0:8080` when it's ready. `start-dev` is Keycloak's development mode: HTTP, an embedded database, relaxed settings. Never run it in production. Configure it with its admin CLI, `kcadm.sh`, inside the container. A realm `lab`, a **public** client `spa` that requires PKCE with `S256` and accepts exactly one redirect URI, an optional scope `orders:read` whose tokens name the API `orders-api` as their audience (an **audience mapper**; [the next article](info:oidc) explains audiences), and a test user:
 
 ```bash
 kc() { docker exec kc /opt/keycloak/bin/kcadm.sh "$@"; }
@@ -131,7 +138,10 @@ kc create clients -r lab -s clientId=spa -s publicClient=true -s standardFlowEna
    -s 'redirectUris=["http://localhost:3000/callback"]' -s 'webOrigins=["http://localhost:3000"]' \
    -s 'attributes={"pkce.code.challenge.method":"S256"}' -i      # prints the client's id
 kc create client-scopes -r lab -s name=orders:read -s protocol=openid-connect -i   # prints the scope's id
-kc update clients/<client id>/optional-client-scopes/<scope id> -r lab
+kc update clients/<client id>/optional-client-scopes/<scope id> -r lab   # paste the two ids
+kc create client-scopes/<scope id>/protocol-mappers/models -r lab -s name=orders-api-audience \
+   -s protocol=openid-connect -s protocolMapper=oidc-audience-mapper \
+   -s 'config={"included.custom.audience":"orders-api","access.token.claim":"true","id.token.claim":"false"}'
 kc create users -r lab -s username=alice -s enabled=true -s email=alice@example.com \
    -s emailVerified=true -s firstName=Alice -s lastName=Doe
 kc set-password -r lab --username alice --new-password "$ALICE_PASSWORD"
@@ -174,7 +184,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 public class PkceLogin {
-    static final String ISSUER = "http://localhost:8180/realms/lab";
+    static final String ISSUER = System.getenv().getOrDefault("ISSUER", "http://localhost:8180/realms/lab");
     static final String CLIENT_ID = "spa";
     static final String REDIRECT = "http://localhost:3000/callback";
     static final Base64.Encoder B64URL = Base64.getUrlEncoder().withoutPadding();
@@ -265,15 +275,27 @@ public class PkceLogin {
 }
 ```
 
-Run `java PkceLogin.java`, open the printed URL, and log in as `alice`. The browser lands on `/callback`, and the terminal shows the token response (shortened here):
+If you published Keycloak on a port other than 8180, set `ISSUER` to match, for example `export ISSUER=http://localhost:8181/realms/lab`. Run `java PkceLogin.java`, open the printed URL, and log in as `alice` with `$ALICE_PASSWORD`. The browser lands on `/callback`, and the terminal shows the token response (shortened here):
 
 ```
 200 {"access_token":"eyJhbGciOiJSUzI1NiIs...","expires_in":300,"refresh_expires_in":1800,
 "refresh_token":"eyJhbGciOiJIUzUxMiIs...","token_type":"Bearer","id_token":"eyJhbGciOiJSUzI1NiIs...",
-"scope":"openid email orders:read profile", ...}
+"scope":"openid profile email orders:read", ...}
 ```
 
 An access token valid for 300 seconds, a refresh token, and, because we asked for the `openid` scope, an ID token. The [next article](info:oidc) opens them up.
+
+Each token is three base64url parts separated by dots, and the middle one is JSON. This shell function prints it. Base64url writes `-` and `_` where plain base64 writes `+` and `/`, and drops the `=` padding, so the function puts both back before decoding:
+
+```bash
+jwt_payload() {
+  local p=$(echo "$1" | cut -d. -f2 | tr '_-' '/+')
+  while [ $(( ${#p} % 4 )) -ne 0 ]; do p="$p="; done
+  echo "$p" | base64 -d; echo
+}
+```
+
+Copy the `access_token` value from the output and run `jwt_payload 'eyJhbGciOiJSUzI1NiIs...'` to see claims such as `"preferred_username":"alice"` and `"scope":"openid profile email orders:read"`. Decoding needs no key: anyone holding a token can read it.
 
 ```smart header="Where the nonce came from"
 `nonce` isn't part of OAuth itself; it's an OpenID Connect parameter, echoed back inside the ID token. We send it now so the next article can check it.
@@ -281,7 +303,22 @@ An access token valid for 300 seconds, a refresh token, and, because we asked fo
 
 ## Attacking the flow
 
-The flow only protects you if the server enforces each rule. Test them. These are the responses Keycloak 26.8 gave, using `curl` for the token requests:
+The flow only protects you if the server enforces each rule. Test them. To redeem a code by hand, use the RFC test pair from earlier as your verifier and challenge, and open this URL in the browser:
+
+```text
+http://localhost:8180/realms/lab/protocol/openid-connect/auth?response_type=code&client_id=spa&redirect_uri=http://localhost:3000/callback&scope=openid&state=s1&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256
+```
+
+After you log in, the browser goes to `localhost:3000/callback`. Nothing is listening there now, so the page fails to load, but the address bar shows `...&code=...`. Copy the code into a variable (`CODE=...`) and redeem it with `curl` within a minute, before it expires:
+
+```bash
+curl -s http://localhost:8180/realms/lab/protocol/openid-connect/token \
+  -d grant_type=authorization_code -d client_id=spa \
+  -d redirect_uri=http://localhost:3000/callback \
+  -d code="$CODE" -d code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
+```
+
+Change the verifier, send the same code twice, or edit the URL's parameters. These are the responses Keycloak 26.8 gave:
 
 | Experiment | Result |
 |---|---|

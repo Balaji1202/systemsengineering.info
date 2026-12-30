@@ -8,7 +8,7 @@ This is a deep dive: it builds the election half of Raft on the [test harness](i
 
 Many systems need one leader among several processes: one scheduler that runs the nightly job, one node that accepts writes. A simple way to pick it is a lock with a heartbeat and a timeout. Raft's election is that idea made rigorous: **terms** so that stale leaders lose, **majority votes** so that a term has at most one winner, and **randomized timeouts** so that the group settles quickly.
 
-All the code in this article goes into `Node.java`, in the "leader election" section.
+All the code in this article goes into `Node.java`, where the skeleton from [the harness](info:raft-harness) has the comment `// ... elections, replication and commit`. Keep the comment for now: the next two articles add more methods there.
 
 ## The election timer
 
@@ -148,13 +148,15 @@ A heartbeat is an `AppendEntries`, whose full handler comes in [log replication]
     }
 ```
 
+This short version is a placeholder: [log replication](info:log-replication) gives the full method, which replaces it.
+
 ```warn header="Reset the timer only for a legitimate leader"
 Reset the election timer when you grant a vote or accept `AppendEntries` from the current leader, never on any message. If stale messages from a deposed leader reset followers' timers, they never notice it's gone.
 ```
 
 ## Testing it
 
-`ElectionTests` starts clusters with different seeds and measures:
+`ElectionTests` starts clusters with different seeds and measures. It needs the whole node, so run it with `java -cp out ElectionTests` once you've added the code from the next two articles:
 
 ```java
 import java.util.ArrayList;

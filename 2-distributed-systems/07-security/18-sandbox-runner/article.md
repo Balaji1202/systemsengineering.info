@@ -25,7 +25,7 @@ An earlier design put the supervisor into the limited cgroups just before starti
 
 ## The host setup
 
-This needs Linux, root, and cgroup v2 (the default on current distributions). A minimal root filesystem with a static BusyBox, and a parent cgroup whose children may use the memory, CPU and pids controllers:
+This needs Linux, root, and cgroup v2 (the default on current distributions). A minimal root filesystem with a static BusyBox, and a parent cgroup whose children may use the memory, CPU and pids controllers. Save the script as `setup-host.sh`, next to a static BusyBox binary named `busybox` (the lab section below shows where to get one):
 
 ```bash
 #!/bin/sh
@@ -176,7 +176,7 @@ Most of the work is in the `SETUP` script and in the order of operations. The Ja
 
 ## Running it in a lab container
 
-If you're not on a Linux machine you can afford to experiment on as root, a **privileged** container works as a lab. Privileged containers are close to root on the host, so only do this on your own machine. Inside one, the cgroup root holds the container's own processes, and cgroup v2 won't hand controllers to child groups while that's true ("no internal processes"), so the entry script moves them aside first:
+If you're not on a Linux machine you can afford to experiment on as root, a **privileged** container works as a lab. Privileged containers are close to root on the host, so only do this on your own machine. Inside one, the cgroup root holds the container's own processes, and cgroup v2 won't hand controllers to child groups while that's true ("no internal processes"), so the entry script, `lab-entry.sh`, moves them aside first:
 
 ```bash
 #!/bin/sh
@@ -189,12 +189,16 @@ sh ./setup-host.sh
 exec "$@"
 ```
 
+Put `SandboxRunner.java`, `setup-host.sh` and `lab-entry.sh` in one folder, copy a static BusyBox binary out of the `busybox:1.37-musl` image into it, and start the lab:
+
 ```bash
+chmod +x lab-entry.sh
+docker create --name bb busybox:1.37-musl && docker cp bb:/bin/busybox ./busybox && docker rm bb
 docker run --rm --privileged --cgroupns=private -v "$PWD":/lab -w /lab \
   eclipse-temurin:25-jdk ./lab-entry.sh java SandboxRunner.java
 ```
 
-(Put a static BusyBox binary named `busybox` in the folder first; `docker cp` it out of the `busybox:1.37-musl` image.)
+Add `bench` after `SandboxRunner.java` to measure the overhead instead of running the attacks.
 
 ## The attack suite
 

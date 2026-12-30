@@ -193,7 +193,7 @@ public class TenantTickets {
     }
 
     public static void main(String[] args) throws SQLException {
-        String url = "jdbc:postgresql://localhost:5432/saas";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/saas");
         try (Connection c = DriverManager.getConnection(url, "tenant_app", System.getenv("PGPASSWORD"))) {
             System.out.println("Acme:      " + inTenant(c, ACME, TenantTickets::titles));
             System.out.println("Globex:    " + inTenant(c, GLOBEX, TenantTickets::titles));
@@ -216,7 +216,12 @@ public class TenantTickets {
 }
 ```
 
-Run it with the PostgreSQL JDBC driver on the class path (`org.postgresql:postgresql:42.7.15`) and `PGPASSWORD` set:
+Run it with the PostgreSQL JDBC driver on the class path (`org.postgresql:postgresql:42.7.15`) and `tenant_app`'s demo password in `PGPASSWORD`:
+
+```bash
+PGPASSWORD=pw java -cp 'lib/*' TenantTickets.java
+```
+
 
 ```
 Acme:      [Invoice PDF is blank, SSO login loops]

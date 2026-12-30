@@ -3,7 +3,16 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class LostUpdates {
-    // Counts class from the task
+    static class Counts {                       // from the task
+        private final Map<Integer, Long> counts = new HashMap<>();
+        private final boolean locked;
+        Counts(boolean locked) { this.locked = locked; }
+        void record(int key) {
+            if (locked) { synchronized (this) { counts.merge(key, 1L, Long::sum); } }
+            else counts.merge(key, 1L, Long::sum);
+        }
+        synchronized long total() { return counts.values().stream().mapToLong(Long::longValue).sum(); }
+    }
 
     public static void main(String[] args) throws Exception {
         boolean locked = args.length > 0 && args[0].equals("locked");

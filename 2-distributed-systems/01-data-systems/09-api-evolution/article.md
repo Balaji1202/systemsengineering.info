@@ -90,6 +90,8 @@ public class FieldReuse {
 }
 ```
 
+Save it next to `Encodings.java` and run `java -cp 'lib/*' FieldReuse.java`:
+
 ```
 v3, field 3 is now int32 age:       UserV3[id=42, name=Ada Lovelace, age=0]
 v4, field 3 is now string nickname: UserV4[id=42, name=Ada Lovelace, nickname=ada@example.com]

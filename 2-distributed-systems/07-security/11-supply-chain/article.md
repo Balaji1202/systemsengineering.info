@@ -12,10 +12,62 @@ A typical Java service pulls in a hundred or more transitive dependencies from M
 
 ## How many jars are you running?
 
-Here's a small service's `pom.xml` with six dependencies, the libraries this tutorial uses: the PostgreSQL driver, HikariCP, Jedis, Jackson, Micrometer and SLF4J. Ask Maven what it actually resolves:
+Here's a small service's `pom.xml` with six dependencies, the libraries this tutorial uses: the PostgreSQL driver, HikariCP, Jedis, Jackson, Micrometer and SLF4J:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>example</groupId>
+    <artifactId>jobs-service</artifactId>
+    <version>1.0.0</version>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.15</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>7.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <version>8.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.23.1</version>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+            <version>1.18.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+    </dependencies>
+</project>
+```
+
+Save it in an empty directory and ask Maven what it actually resolves. `-DoutputFile` also writes the tree to a file, which the scanner below reads:
 
 ```bash
-mvn dependency:tree
+mvn dependency:tree -DoutputFile=tree.txt
 ```
 
 ```
@@ -104,7 +156,7 @@ public class OsvScan {
 }
 ```
 
-Run it on a deliberately old project:
+Run it on a deliberately old project. Save this tree as `old-tree.txt`:
 
 ```text
 example:legacy-service:jar:1.0.0
@@ -128,7 +180,7 @@ VULN org.yaml:snakeyaml                            1.26       7 advisories, e.g.
 5 artifacts scanned, 5 with known advisories
 ```
 
-log4j-core 2.14.1's eight advisories include CVE-2021-44228, **Log4Shell**. Notice the transitive problem in one screen: `log4j-api` and `jackson-core` were never declared, and they're flagged anyway. Then the current project:
+log4j-core 2.14.1's eight advisories include CVE-2021-44228, **Log4Shell**. Notice the transitive problem in one screen: `log4j-api` and `jackson-core` were never declared, and they're flagged anyway. Then the current project, from the `tree.txt` Maven wrote:
 
 ```bash
 java -cp 'lib/*' OsvScan.java tree.txt

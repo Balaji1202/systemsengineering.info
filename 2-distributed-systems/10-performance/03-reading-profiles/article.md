@@ -105,11 +105,15 @@ public class StallServer {
 }
 ```
 
-We start it with a 30-second recording and put load on it for 18 seconds with 8 clients (the load generator is the closed-loop one from [Load testing](info:load-testing); any HTTP load tool works):
+We start it with a 30-second recording and put load on it for 18 seconds with 8 clients. The load generator is `LoadGen` from [Profiling with JFR](info:profiling-jfr#the-service-under-test): a closed-loop client that prints percentiles. Copy it from there even if you skip the rest of that deep dive; any HTTP load tool works too:
 
 ```bash
-java -XX:StartFlightRecording=duration=30s,filename=stall.jfr,settings=profile -cp out StallServer
+javac -d out StallServer.java LoadGen.java
+java -XX:StartFlightRecording=duration=30s,filename=stall.jfr,settings=profile -cp out StallServer &
+java -cp out LoadGen http://localhost:8082/price 8 0 18
 ```
+
+Wait until the 30 seconds are up, so the recording is written, before you read it.
 
 The CPU view, on a 10-core laptop:
 

@@ -34,8 +34,10 @@ for j in 1 2 3 4; do
 done
 sleep 2
 
-java -cp postgresql-42.7.15.jar AckWriter.java 5433 on > acked.txt &
+java -cp lib/postgresql-42.7.15.jar AckWriter.java 5433 on > acked.txt &
 sleep 2
+docker exec pg-primary psql -tA -U postgres -c \
+  "SELECT pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)) FROM pg_stat_replication"
 docker kill pg-primary
 ```
 
@@ -56,6 +58,8 @@ Two runs on a laptop, with the replica 700 to 800 MB of WAL behind when the writ
 
 The client was told "committed" for 353 payments; the promoted replica has 237. **116 are gone.** The second run printed `361` and `163|163`: 198 lost.
 
+The lag query just before the kill tells you how many to expect. On a faster machine the replica keeps up better: one run with the replica about 20 MB behind printed `364` and `362|362`, so 2 were lost. If you lose none, add more background loops. Any number above zero is the point.
+
 **Every one of those payments was acknowledged.** The application told a customer "paid", and the new primary has never heard of it. With asynchronous replication, that's the deal: the old primary confirmed commits that hadn't reached the replica yet, and they died with it.
 
 ```smart header="When nothing is lost"
@@ -67,6 +71,8 @@ The loss is also permanent in a subtle way. If the old primary is repaired and r
 Teams make this decision in advance, per kind of data: accept the loss, replicate synchronously, or reconcile the old leader's extra writes by hand.
 
 ## The price of synchronous replication
+
+The old primary is dead and the replica is now a primary of its own, so rebuild the pair first: `docker rm -f pg-primary pg-replica`, then repeat the steps in [run a replica](info:replication#run-a-replica) and create the `payments` table again.
 
 Synchronous replication prevents that loss, and brings a failure mode of its own. On the primary, require a synchronous replica, stop the replica, and try to commit:
 
@@ -102,6 +108,8 @@ docker exec pg-primary psql -U postgres \
 INSERT 0 1
 Time: 5043.765 ms (00:05.044)
 ```
+
+Start the replica again with `docker start pg-replica`; the next article uses the pair.
 
 With one required synchronous replica, losing **either** machine stops writes: you've made the system less available in exchange for durability. That's why production setups list several replicas and wait for any one of them (`synchronous_standby_names = 'ANY 1 (replica_a, replica_b)'`).
 

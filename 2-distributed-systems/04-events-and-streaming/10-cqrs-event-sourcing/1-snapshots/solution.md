@@ -4,7 +4,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class Snapshots {
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
 
     record State(long balance, int version) {}
 

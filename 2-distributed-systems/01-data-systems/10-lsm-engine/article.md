@@ -410,6 +410,8 @@ java -cp out CrashTest 1     # force every write
 java -cp out CrashTest 0     # never force
 ```
 
+Three runs of each on a laptop (how many writes fit in 1.5 seconds depends on your disk and machine):
+
 ```
 force every 1 write(s): killed after 266 acknowledged writes; missing after reopen: 0
 force every 1 write(s): killed after 288 acknowledged writes; missing after reopen: 0

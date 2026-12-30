@@ -15,7 +15,13 @@ HTTP has a status code for each failure. `401 Unauthorized` (despite the name) m
 
 An endpoint takes an id, the user is logged in, and the server returns the object **without checking that it belongs to that user**. Change the id in the URL and you read someone else's data. It's called **IDOR** (insecure direct object reference), and the OWASP API Security Top 10 lists it first as **BOLA** (broken object-level authorization).
 
-Here's the bug with a real database. Alice is logged in and asks for order 2, which belongs to Bob. With Postgres running as in [Setup](info:setup) and the driver in `lib` as in [SQL from Java](info:sql-from-java), run:
+Here's the bug with a real database. Alice is logged in and asks for order 2, which belongs to Bob. Postgres runs as in [Setup](info:setup), with the driver in `lib` as in [SQL from Java](info:sql-from-java). The examples in this chapter drop and create their own tables, so give them a scratch database of their own; Part 1's `shop` database already has an `orders` table that other tables reference:
+
+```bash
+docker exec -it se-postgres psql -U postgres -c 'CREATE DATABASE security'
+```
+
+Then run:
 
 ```java
 import java.sql.*;
@@ -51,7 +57,7 @@ public class Orders {
     }
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:5432/shop";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/security");
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             try (Statement st = db.createStatement()) {
                 st.execute("DROP TABLE IF EXISTS orders");

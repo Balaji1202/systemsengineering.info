@@ -117,7 +117,7 @@ public class OpenLoop {
 }
 ```
 
-A typical run of each against the same server, on a laptop:
+Put the four files in one folder. `Stats` isn't public, and since Java 22 the source launcher finds it in `Stats.java` next to the file you run. Start the server in one terminal (`java PauseServer.java`), then run `java ClosedLoop.java` and `java OpenLoop.java` in another. A typical run of each against the same server, on a laptop:
 
 ```
 closed loop 20,448 requests | p50    3.2 ms | p90    3.4 ms | p99    3.9 ms | p99.9   14.5 ms | max 1007.8 ms

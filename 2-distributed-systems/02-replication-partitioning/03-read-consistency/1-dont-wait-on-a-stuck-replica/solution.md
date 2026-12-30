@@ -40,7 +40,7 @@ With replay paused, `ProfileCheck` alone writes only a few hundred kilobytes of 
 
 ```bash
 docker exec pg-replica psql -U postgres -c "SELECT pg_wal_replay_pause()"
-docker exec pg-primary psql -U postgres -c "CREATE TABLE bulk AS SELECT g, repeat('x', 100) p FROM generate_series(1, 200000) g"
+docker exec pg-primary psql -U postgres -c "CREATE TABLE wal_filler AS SELECT g, repeat('x', 100) p FROM generate_series(1, 200000) g"
 sleep 2
 java ProfileCheck.java
 docker exec pg-replica psql -U postgres -c "SELECT pg_wal_replay_resume()"

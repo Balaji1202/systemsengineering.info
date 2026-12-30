@@ -18,7 +18,7 @@ public class DedupConsumer {
 
     static void run(Connection db, int crashAfter) throws Exception {
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", "ledger",
                 "auto.offset.reset", "earliest",
                 "enable.auto.commit", false,
@@ -44,16 +44,16 @@ public class DedupConsumer {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1))).all().get();
         }
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             for (int i = 0; i < 1000; i++) producer.send(new ProducerRecord<>(TOPIC, String.valueOf(i)));
         }
-        String url = "jdbc:postgresql://localhost:5432/events";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             db.createStatement().execute("DROP TABLE IF EXISTS credited");
             db.createStatement().execute("CREATE TABLE credited (payment_id int PRIMARY KEY)");

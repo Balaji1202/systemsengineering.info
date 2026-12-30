@@ -86,11 +86,12 @@ public class RunServer {
     static final Map<Long, Thread> workers = new ConcurrentHashMap<>();   // run id -> thread doing the work
 
     public static void main(String[] args) throws Exception {
-        var server = HttpServer.create(new InetSocketAddress(8080), 100);
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+        var server = HttpServer.create(new InetSocketAddress(port), 100);
         server.createContext("/runs", RunServer::route);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
-        System.out.println("listening on 8080");
+        System.out.println("listening on " + port);
     }
 
     static Connection db() throws SQLException {
@@ -278,10 +279,10 @@ The important parts:
 To stay short, the stream keeps one JDBC connection open for as long as the client watches, and every request opens a new connection with `DriverManager`. A thousand viewers would mean a thousand PostgreSQL connections, far more than a database should hold ([Connection pools](https://balaji1202.github.io/java.info/connection-pool.html)). A real server borrows a pooled connection for each query and returns it between polls, or has one listener per instance that wakes all its streams (the second task).
 ```
 
-Create the tables and start the server, with `PGPASSWORD` set as in [Setup](info:setup):
+Save the schema from above as `schema.sql`, create the tables in the `se-postgres` container, and start the server, with `PGPASSWORD` set as in [Setup](info:setup):
 
 ```bash
-psql -h localhost -U postgres -f schema.sql
+docker exec -i se-postgres psql -U postgres < schema.sql
 java -cp postgresql-42.7.15.jar RunServer.java
 ```
 
@@ -309,7 +310,7 @@ import java.util.Random;
 // Acceptance checks for the run service: resume, cancel, and the complete-vs-cancel race.
 public class RunCheck {
     static final HttpClient http = HttpClient.newHttpClient();
-    static final String BASE = "http://localhost:8080/runs";
+    static final String BASE = "http://localhost:" + System.getenv().getOrDefault("PORT", "8080") + "/runs";
 
     record Event(long id, String type, String data) {}
 
@@ -392,7 +393,7 @@ public class RunCheck {
 }
 ```
 
-A run against the server above:
+A run against the server above. It takes about two and a half minutes; if you started the server with a different `PORT`, give `RunCheck` the same one:
 
 ```
 resume: 20 of 20 runs complete, no gaps, no duplicates
@@ -406,7 +407,11 @@ race: 9 cancelled, 11 succeeded, 0 with more or fewer than one final event
 
 ## When the server dies
 
-Start a run, then kill the server one second in (`kill -9`, or stop the container). Restart it and look at the database:
+Start a run, then kill the server one second in (`kill -9` on its process, or Ctrl+C in its terminal). Restart it and look at the database:
+
+```bash
+docker exec se-postgres psql -U postgres -c "SELECT id, status, last_seq FROM runs ORDER BY id DESC LIMIT 1"
+```
 
 ```
  id | status  | last_seq

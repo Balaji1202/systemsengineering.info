@@ -33,7 +33,7 @@ public class PauseDetector {
 }
 ```
 
-Start it, and from another terminal freeze it for two seconds:
+Start it with `java PauseDetector.java`. It prints its process id and then loops until you press Ctrl+C. From another terminal, freeze it for two seconds:
 
 ```bash
 kill -STOP <pid>; sleep 2; kill -CONT <pid>

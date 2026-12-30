@@ -11,9 +11,9 @@ import java.util.Map;
 public class AddPartitions {
     public static void main(String[] args) throws Exception {
         String topic = "accounts-" + System.currentTimeMillis();
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"));
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")));
              var producer = new KafkaProducer<String, String>(Map.of(
-                     "bootstrap.servers", "localhost:9092",
+                     "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                      "key.serializer", StringSerializer.class,
                      "value.serializer", StringSerializer.class,
                      "metadata.max.age.ms", 1000))) {   // refresh topic metadata every second

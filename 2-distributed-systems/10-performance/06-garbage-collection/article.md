@@ -52,9 +52,23 @@ public class GcSearch {
 }
 ```
 
-Each configuration ran in a Docker container limited to 2 CPUs and 1.5 GB, with `-Xmx1g` and the collector under test. The load generator ran in a second container (8 workers, 4 seconds warm-up, 10 seconds measured), so it didn't compete for the service's CPUs.
+Each configuration ran in a Docker container limited to 2 CPUs and 1.5 GB, with `-Xmx1g` and the collector under test. The load generator ran in a second container (8 workers, 4 seconds warm-up, 10 seconds measured), so it didn't compete for the service's CPUs. With `Search.java` and `LoadGen.java` from the JFR article in the same folder, one configuration looks like this (the JDK image, not the JRE, because it includes `jcmd`):
 
-To see the collector's CPU, `jcmd <pid> Thread.print` lists every JVM thread with the CPU time it has used, including the JVM's own threads: `GC Thread#0`, `G1 Conc#0`, `ZWorkerOld#0`, and `VM Thread`, where Serial does its work. Summing those before and after the measured window, and dividing by the process's CPU time over the same window, gives the share spent collecting. (`VM Thread` also does a little non-GC work, so this slightly overstates Serial.)
+```bash
+javac -d out Search.java GcSearch.java LoadGen.java
+docker network create gc-net
+docker run -d --rm --name gc-search --network gc-net --cpus=2 --memory=1.5g \
+  -v "$PWD/out":/app eclipse-temurin:25-jdk \
+  java -Xmx1g -XX:+UseG1GC -Dlive=400 -Xlog:gc:file=/tmp/gc.log -cp /app GcSearch
+docker run --rm --network gc-net -v "$PWD/out":/app eclipse-temurin:25-jdk \
+  java -cp /app LoadGen 'http://gc-search:8080/search?q=special' 8 4 10
+docker exec gc-search grep -c 'Concurrent Mark Cycle' /tmp/gc.log     # G1's marking cycles so far
+docker stop gc-search
+```
+
+Change `-XX:+UseG1GC` and `-Dlive=400` for the other rows.
+
+To see the collector's CPU, `jcmd <pid> Thread.print` lists every JVM thread with the CPU time it has used, including the JVM's own threads: `GC Thread#0`, `G1 Conc#0`, `ZWorkerOld#0`, and `VM Thread`, where Serial does its work. Summing those before and after the measured window, and dividing by the process's CPU time over the same window, gives the share spent collecting. (`VM Thread` also does a little non-GC work, so this slightly overstates Serial.) The JVM is process 1 inside the container, so run this with `docker exec gc-search sh -c '...'` around it:
 
 ```bash
 jcmd 1 Thread.print | grep -E '^"(VM Thread|GC Thread|G1 |Z[A-Z]|Parallel)' \
@@ -135,13 +149,22 @@ Two surprises for anyone used to a laptop: a 1-CPU container silently runs Seria
 
 The heap isn't the whole process, though. The JVM also needs memory for thread stacks, loaded classes (metaspace), JIT-compiled code, GC data structures, and direct buffers. Native memory tracking (`-XX:NativeMemoryTracking=summary`) shows the split; even the tiny `RequestLog` program from [Allocation](info:allocation) had about 28 MB committed outside its heap. A real service with a framework, hundreds of threads, and network buffers uses much more.
 
-Now the leaking `RequestLog` program, in a 256 MB container, with four heap settings:
+Now the leaking `RequestLog` program, in a 256 MB container, with four heap settings. `--memory-swap` set to the same value turns off swap for the container; Docker Desktop otherwise lets a container swap, and the kill comes much later:
+
+```bash
+docker run --name oom -m 256m --memory-swap=256m -v "$PWD":/w -w /w \
+  eclipse-temurin:25-jdk java -XX:MaxRAMPercentage=90 RequestLog.java leak
+docker inspect oom --format '{{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+docker rm oom
+```
+
+A typical run of each:
 
 ```
-default heap (126 MB):        OutOfMemoryError after 107,168 requests     exit 0
-MaxRAMPercentage=75 (192 MB): OutOfMemoryError after 164,454 requests     exit 0
-MaxRAMPercentage=90 (230 MB): killed at about 196 MB of live heap         exit 137, OOMKilled true
--Xmx1g:                       killed at about 176 MB of live heap         exit 137, OOMKilled true
+default heap (126 MB):        OutOfMemoryError after 105,310 requests     exit 0
+MaxRAMPercentage=75 (192 MB): OutOfMemoryError after 162,596 requests     exit 0
+MaxRAMPercentage=90 (230 MB): killed at about 177 MB of live heap         exit 137, OOMKilled true
+-Xmx1g:                       killed at about 157 MB of live heap         exit 137, OOMKilled true
 ```
 
 The two outcomes are very different failures:

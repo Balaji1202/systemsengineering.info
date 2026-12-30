@@ -111,7 +111,7 @@ public class ReloadingConfig {
 }
 ```
 
-You can test it without a cluster by mimicking the kubelet in a Linux container: publish each new value into a fresh directory, then swap the `..data` symlink with an atomic rename. Here the program ran for seven seconds while the "kubelet" published `INFO`, then `DEBUG`, then an invalid `VERBOSE`:
+You can test it without a cluster by mimicking the kubelet in a Linux container: publish each new value into a fresh directory, then swap the `..data` symlink with an atomic rename. Save `ReloadingConfig.java` and this script, `kubelet.sh`, in an empty folder:
 
 ```bash
 publish() {
@@ -119,7 +119,21 @@ publish() {
   ln -s $(basename $new) /etc/orders/..data_tmp && mv -T /etc/orders/..data_tmp /etc/orders/..data
   ln -sf ..data/log_level /etc/orders/log_level
 }
+mkdir -p /etc/orders
+publish INFO
+java ReloadingConfig.java 7000 &     # run for seven seconds
+sleep 3; publish DEBUG
+sleep 2; publish VERBOSE             # not a valid level
+wait
 ```
+
+Run it in a throwaway container that shares the folder:
+
+```bash
+docker run --rm -v "$PWD":/lab -w /lab eclipse-temurin:25-jdk bash kubelet.sh
+```
+
+The program ran for seven seconds while the "kubelet" published `INFO`, then `DEBUG`, then an invalid `VERBOSE`:
 
 ```
 04:48:29 started with log_level=INFO

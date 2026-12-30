@@ -165,7 +165,7 @@ public class AuditLog {
     }
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:5432/shop";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/security");
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             try (Statement st = db.createStatement()) {
                 st.execute("DROP TABLE IF EXISTS audit_events");
@@ -195,12 +195,14 @@ public class AuditLog {
 }
 ```
 
+It uses the `security` database from [authentication and authorization](info:authn-authz). Run it with `java -cp 'lib/*' AuditLog.java`:
+
 ```
 before: OK, 4 events, head fbeb5a03f244746c...
 after:  BROKEN at seq 3 (event 3)
 ```
 
-The "insider" changed who created the export, and verification pinpoints the first event that no longer matches. Three details in the code matter. The hash input is **length-prefixed**, so fields can't be shifted from one to the next without changing the hash. The timestamp is truncated to **microseconds**, because that's what Postgres stores; hash a nanosecond `Instant` and verification fails on platforms whose clock has nanoseconds. And appends for one tenant are serialized with an **advisory lock**, or two concurrent appends would both chain to the same predecessor.
+The head hash differs on every run, because each event's time is part of what's hashed. The "insider" changed who created the export, and verification pinpoints the first event that no longer matches. Three details in the code matter. The hash input is **length-prefixed**, so fields can't be shifted from one to the next without changing the hash. The timestamp is truncated to **microseconds**, because that's what Postgres stores; hash a nanosecond `Instant` and verification fails on platforms whose clock has nanoseconds. And appends for one tenant are serialized with an **advisory lock**, or two concurrent appends would both chain to the same predecessor.
 
 A hash chain alone has a limit: someone who can write to the table can also *recompute* every later hash. So **anchor** it: periodically publish the current head hash somewhere the database's writers can't change, such as write-once object storage, a separate system, or the customer's own export. An edit then contradicts the anchor.
 

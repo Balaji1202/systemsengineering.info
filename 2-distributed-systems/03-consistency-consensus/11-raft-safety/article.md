@@ -35,6 +35,8 @@ Scanning down from the end of the log, the leader looks for the highest index st
 1. **A majority**, `n / 2 + 1`, not "at least two". `Bugs.COMMIT_WITH_TWO` replaces it.
 2. **Only entries from the current term** are committed by counting. The loop stops at the first entry from an older term. Older entries become committed **indirectly**: once an entry of the current term is committed, log matching makes everything before it committed too. That's why `becomeLeader` appends a no-op in the new term: it gives the leader something of its own to commit, which carries the older entries with it. `Bugs.COMMIT_OLD_TERMS` removes the rule.
 
+With `advanceCommit` in place, `Node.java` is complete. Compile the folder (`javac -d out *.java`) and you can now run the earlier articles' tests: `java -cp out HarnessTests`, `java -cp out ElectionTests` and `java -cp out ReplicationTests` print exactly the outputs shown there, because the simulation is deterministic.
+
 ## A chaos test
 
 To see what breaks, we need a test that breaks things. `Chaos.run` starts five nodes and four clients, each writing unique commands (`c2-471`) with a 400 ms timeout. Every 200 to 700 ms, a chaos loop does one random thing: crash a node (never more than two down, so a majority can exist), restart one, partition two nodes from three, or heal. After the run, it stops everything, heals the network, restarts every node, waits for a leader, lets the cluster settle, and checks three client-visible guarantees:
@@ -186,7 +188,7 @@ public class SafetyTests {
 }
 ```
 
-Each run is 10 seconds of simulated time and takes around 150 ms. The output for the first three groups:
+Each run is 10 seconds of simulated time and takes a few tens of milliseconds of real time; the whole program finishes in under a second. Run it with `java -cp out SafetyTests` (put `Chaos` in `Chaos.java`). The output for the first three groups:
 
 ```
 Correct Raft

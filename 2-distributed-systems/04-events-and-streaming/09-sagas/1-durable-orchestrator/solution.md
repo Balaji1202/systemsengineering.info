@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class DurableSaga {
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
     static final List<String> STEPS = List.of("reserve", "charge", "ship");
 
     // Idempotent services: they survive orchestrator crashes, like real remote services.

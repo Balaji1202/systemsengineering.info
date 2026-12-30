@@ -41,6 +41,8 @@ The central trick is to require agreement from a **majority** of nodes, a **quor
 
 Let's check both by brute force: for each cluster size, list every set of nodes that forms a majority and test every pair for overlap.
 
+The program stores a set of nodes as the bits of an `int`: bit `i` is 1 when node `i` is in the set. With `n` nodes, the numbers from `0` to `2^n - 1` (written `1 << n` in Java) are every possible set, `Integer.bitCount(set)` is the set's size, and `q1 & q2` is the set of nodes two sets have in common.
+
 ```java
 import java.util.ArrayList;
 import java.util.List;

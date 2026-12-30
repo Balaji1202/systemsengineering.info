@@ -33,7 +33,7 @@ partition: old leader 0 + node 1 cut off from [2, 3, 4]
   healed: old leader is FOLLOWER in term 3; lost-write survived false; replicas identical true (40 commands)
 ```
 
-(This output comes from the simulated cluster in the optional [leader election](info:leader-election) deep dive. You don't need the code to follow what it shows.)
+(This output comes from the simulated cluster in the optional [log replication](info:log-replication) deep dive. You don't need the code to follow what it shows.)
 
 - The **minority** couldn't commit anything. The old leader still thought it was the leader, accepted the write into its own log, and tried to replicate it, but two nodes aren't a majority. The write was never acknowledged. This side chose **consistency** over availability.
 - The **majority** stopped hearing from the leader, elected a new one, and kept committing writes. It stayed **available**, because it still had a quorum.

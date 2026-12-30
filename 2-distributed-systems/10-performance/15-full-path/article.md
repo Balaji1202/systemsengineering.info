@@ -27,7 +27,7 @@ The `Server-Timing` response header lets the server report how it spent its time
 Server-Timing: conn;dur=3.9, db;dur=1.0;desc="1 query", render;dur=0.1, total;dur=5.0
 ```
 
-Each entry is a name, an optional duration in milliseconds, and an optional description. Here's a server that adds it to an orders endpoint. It measures getting a database connection, the query, and building the JSON:
+Each entry is a name, an optional duration in milliseconds, and an optional description. Here's a server that adds it to an orders endpoint, using the `perf` database from [N+1 queries](info:n-plus-one). It measures getting a database connection, the query, and building the JSON:
 
 ```java
 import com.sun.net.httpserver.*;
@@ -39,7 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class TimedServer {
-    static final String URL = "jdbc:postgresql://localhost:55432/w11";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
 
     public static void main(String[] args) throws Exception {
         var server = HttpServer.create(new InetSocketAddress(8086), 128);

@@ -190,7 +190,7 @@ jcmd <pid> JFR.start name=p settings=profile duration=10s filename=p.jfr
 java -cp out LoadGen 'http://localhost:8080/search?q=special' 8 0 11
 ```
 
-`settings=profile` samples running threads about every 10 ms and turns on more events than `settings=default` (about every 20 ms, designed to be cheap enough to leave on in production). The JDK's `jfr` tool reads the file. On a 10-core laptop, this run served 2,211 requests per second (p50 3.4 ms, p99 6.9 ms), and the hottest methods were:
+`jcmd` with no arguments lists the running JVMs with their process ids; `<pid>` is the one next to `Search`. `settings=profile` samples running threads about every 10 ms and turns on more events than `settings=default` (about every 20 ms, designed to be cheap enough to leave on in production). The JDK's `jfr` tool reads the file. On a 10-core laptop, this run served 2,211 requests per second (p50 3.4 ms, p99 6.9 ms), and the hottest methods were:
 
 ```
 $ jfr view hot-methods p.jfr

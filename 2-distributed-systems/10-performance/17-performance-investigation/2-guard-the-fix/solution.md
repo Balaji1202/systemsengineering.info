@@ -5,7 +5,7 @@ import java.sql.*;
 
 public class OrdersQueryBudget {
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:55432/w11";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
         try (var conn = QueryCount.counting(DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD")))) {
             QueryCount.QUERIES.set(0);
             String body = OrdersService.joined(conn);          // try OrdersService.nPlusOne(conn)
@@ -20,10 +20,10 @@ public class OrdersQueryBudget {
 }
 ```
 
-With `joined`:
+Put it beside `QueryCount.java` and this article's `OrdersService.java`, compile all three with the driver on the classpath, and run it against the `perf` database (set `DB_URL` as in the article). With `joined`:
 
 ```
-OK: 1 query, 5422 bytes
+OK: 1 query, 5835 bytes
 ```
 
 With `nPlusOne`:

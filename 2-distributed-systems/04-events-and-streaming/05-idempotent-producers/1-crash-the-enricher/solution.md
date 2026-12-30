@@ -17,7 +17,7 @@ public class Enricher {
 
     static KafkaConsumer<String, String> consumer(String group, String isolation) {
         return new KafkaConsumer<>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", group,
                 "auto.offset.reset", "earliest",
                 "enable.auto.commit", false,
@@ -29,7 +29,7 @@ public class Enricher {
 
     static KafkaProducer<String, String> producer(String transactionalId) {
         var config = new HashMap<String, Object>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class));
         if (transactionalId != null) config.put("transactional.id", transactionalId);
@@ -86,7 +86,7 @@ public class Enricher {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(IN, 1, (short) 1), new NewTopic(OUT, 1, (short) 1))).all().get();
         }
         try (var p = producer(null)) {
@@ -94,7 +94,7 @@ public class Enricher {
         }
         experiment(false);
         // a fresh output topic for the transactional run
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.deleteTopics(List.of(OUT)).all().get();
             Thread.sleep(2000);
             admin.createTopics(List.of(new NewTopic(OUT, 1, (short) 1))).all().get();

@@ -43,6 +43,14 @@ To see where the bytes go, let's encode one user in all three formats. For JSON 
 </dependency>
 ```
 
+For single-file runs, copy Jackson into your `lib` folder, together with the two jars it needs (`dependency:copy` fetches only the jar you name, not its dependencies):
+
+```bash
+mvn dependency:copy -Dartifact=com.fasterxml.jackson.core:jackson-databind:2.23.1 -DoutputDirectory=lib
+mvn dependency:copy -Dartifact=com.fasterxml.jackson.core:jackson-core:2.23.1 -DoutputDirectory=lib
+mvn dependency:copy -Dartifact=com.fasterxml.jackson.core:jackson-annotations:2.23 -DoutputDirectory=lib
+```
+
 ```java
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;

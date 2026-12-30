@@ -76,7 +76,7 @@ So many systems are weaker by default and offer linearizable operations as an op
 
 ## Why follower reads are stale
 
-Consider a replicated system with a leader, like the Raft clusters later in this chapter. The leader acknowledges a write once a majority has stored it. The followers learn that the write is **committed**, and apply it, only from the leader's **next** message. So right after the client hears "ok", most followers haven't applied the write yet, and a local read on a follower returns the old value.
+Consider a replicated system with a leader, like the [Raft](info:raft) clusters later in this chapter. Every write goes into the leader's **log**, an ordered list of operations that the leader copies to the followers. The leader acknowledges a write once a majority has stored it; at that point the write is **committed**, and the position of the last committed entry is the **commit index**. Each node then **applies** committed entries, in order, to its own copy of the data. The followers learn that the write is committed, and apply it, only from the leader's **next** message. So right after the client hears "ok", most followers haven't applied the write yet, and a local read on a follower returns the old value.
 
 This isn't a rare edge case; it's the normal timing. In the optional [Raft key-value store](info:raft-kv-store) deep dive, every one of 800 follower reads made right after an acknowledged write was stale.
 
@@ -107,7 +107,7 @@ These are often enough. Feeds, view counters, profile pages and search results t
 Ask, for each read a client does: is it linearizable, read-your-writes, or merely eventually consistent? Then design for it:
 
 - Render the result of a mutation from the **response** of that mutation, not from an immediate re-fetch that may hit a replica.
-- Use optimistic updates and reconcile with the server's answer.
+- Use optimistic updates (show the expected result right away) and reconcile with the server's answer when it arrives.
 - Make "check availability, then book" a **single server-side operation** that's atomic, not two requests from the browser.
 
 ## Summary

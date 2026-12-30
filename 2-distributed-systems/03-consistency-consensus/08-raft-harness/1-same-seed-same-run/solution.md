@@ -25,7 +25,7 @@ seed 2: leader 1, term 2, virtual time 754 ms, messages 1062
 seed 2: leader 1, term 2, virtual time 754 ms, messages 1062
 ```
 
-Identical, down to the message count. With the delay taken from `ThreadLocalRandom`:
+Identical, down to the message count. With the delay taken from `ThreadLocalRandom`, a typical run (yours will print different numbers, and so will your next run, which is the point):
 
 ```
 seed 1: leader 3, term 2, virtual time 759 ms, messages 1126

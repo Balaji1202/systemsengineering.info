@@ -15,7 +15,7 @@ import java.time.Duration;
 import java.util.*;
 
 public class GuardedCounter {
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
     static final String TOPIC = "clicks-by-time-" + System.currentTimeMillis();
     static final double ALLOWED_LATENESS = 30;   // seconds
     static int handled = 0;
@@ -31,7 +31,7 @@ public class GuardedCounter {
     static void run(int crashAfter) throws Exception {
         try (Connection db = connect();
              var consumer = new KafkaConsumer<String, String>(Map.of(
-                     "bootstrap.servers", "localhost:9092",
+                     "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                      "enable.auto.commit", false,
                      "max.poll.records", 500,
                      "key.deserializer", StringDeserializer.class,
@@ -98,7 +98,7 @@ public class GuardedCounter {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1))).all().get();
         }
         // The stream from the previous article, written in arrival order.
@@ -117,7 +117,7 @@ public class GuardedCounter {
         }
         events.sort(Comparator.comparingDouble(Event::arrivalTime));
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             for (int i = 0; i < events.size(); i++) {

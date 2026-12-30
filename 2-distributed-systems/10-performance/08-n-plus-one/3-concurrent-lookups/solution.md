@@ -7,7 +7,7 @@ import java.sql.*;
 import java.util.concurrent.*;
 
 public class Concurrent {
-    static final String URL = "jdbc:postgresql://localhost:55432/w11";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
 
     static String query(String name, double seconds) throws SQLException {
         try (var conn = DriverManager.getConnection(URL, "postgres", System.getenv("PGPASSWORD"));

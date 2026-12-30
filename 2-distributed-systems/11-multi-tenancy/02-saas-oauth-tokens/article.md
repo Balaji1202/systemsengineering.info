@@ -180,7 +180,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class RefreshRace {
-    static final String URL = "jdbc:postgresql://localhost:5432/saas";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/saas");
 
     // A fake provider that rotates refresh tokens: each one works exactly once.
     static class FakeProvider {
@@ -312,7 +312,13 @@ CREATE TABLE oauth_connections (
     expires_at timestamptz NOT NULL, status text NOT NULL DEFAULT 'active');
 ```
 
-Run it with the PostgreSQL driver (`org.postgresql:postgresql:42.7.15`) on the class path and `PGPASSWORD` set. A typical run:
+Run it with the PostgreSQL driver (`org.postgresql:postgresql:42.7.15`) on the class path. It connects as `postgres`, so `PGPASSWORD` is the `postgres` password from [setup](info:setup), not `tenant_app`'s:
+
+```bash
+java -cp 'lib/*' RefreshRace.java
+```
+
+A typical run:
 
 ```
 naive:

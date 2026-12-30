@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 public class AcquireTimeout {
     public static void main(String[] args) throws Exception {
         var config = new HikariConfig();
-        config.setJdbcUrl("jdbc:postgresql://localhost:55511/postgres");
+        config.setJdbcUrl(System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5434/postgres"));
         config.setUsername("postgres");
         config.setPassword(System.getenv("PGPASSWORD"));
         config.setMaximumPoolSize(2);

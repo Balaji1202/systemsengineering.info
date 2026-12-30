@@ -32,9 +32,10 @@ public class FeedBench {
     static final int USERS = 200;
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:5432/shop";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/shop");
+        int redisPort = Integer.parseInt(System.getenv().getOrDefault("REDIS_PORT", "6379"));
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"));
-             Jedis redis = new Jedis("localhost", 6379)) {
+             Jedis redis = new Jedis("localhost", redisPort)) {
 
             // Copy the 200 users' events into Redis sorted sets, scored by time.
             try (PreparedStatement ps = db.prepareStatement(
@@ -82,6 +83,12 @@ public class FeedBench {
                 sorted[sorted.length / 2], sorted[(int) Math.ceil(sorted.length * 0.99) - 1]);
     }
 }
+```
+
+Put the two jars in your `lib` folder and run it with both on the class path (it reads `DB_URL` and `REDIS_PORT` if you use other ports):
+
+```bash
+java -cp 'lib/*' FeedBench.java
 ```
 
 Two typical runs on a MacBook (Apple M5), Postgres 18 and Redis 8 in Docker on the same machine:

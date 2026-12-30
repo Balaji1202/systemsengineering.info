@@ -20,7 +20,7 @@ public class SlowConsumer {
 
     static void consumer(String name, long workMillis) {
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", "report-builders",
                 "group.protocol", "consumer",
                 "auto.offset.reset", "earliest",
@@ -50,11 +50,11 @@ public class SlowConsumer {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 2, (short) 1))).all().get();
         }
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             for (int i = 0; i < 1000; i++) producer.send(new ProducerRecord<>(TOPIC, "report-" + i, "build"));

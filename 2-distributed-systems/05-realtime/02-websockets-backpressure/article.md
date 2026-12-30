@@ -87,8 +87,9 @@ public class WsServer {
 
     public static void main(String[] args) throws Exception {
         policy = Policy.valueOf(args[0].toUpperCase().replace('-', '_'));
-        try (var server = new ServerSocket(9100)) {
-            System.out.println("websocket server on 9100, policy " + policy);
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "9100"));
+        try (var server = new ServerSocket(port)) {
+            System.out.println("websocket server on " + port + ", policy " + policy);
             while (true) {
                 Socket socket = server.accept();
                 Thread.startVirtualThread(() -> serve(socket));
@@ -324,7 +325,7 @@ public class SlowClient {
         };
 
         WebSocket ws = HttpClient.newHttpClient().newWebSocketBuilder()
-                .buildAsync(URI.create("ws://localhost:9100/stream"), listener)
+                .buildAsync(URI.create("ws://localhost:" + System.getenv().getOrDefault("PORT", "9100") + "/stream"), listener)
                 .join();
         if (!closed.await(7, TimeUnit.SECONDS)) {
             System.out.println("still connected after 7 s");
@@ -359,6 +360,8 @@ And on the client side, for the third run:
 ```
 error after 25 messages: java.io.IOException: closed input
 ```
+
+On macOS the third client may print `still connected after 7 s` instead. There, the reset doesn't throw away what is already in the client's receive buffer, so the client keeps reading old messages for about ten seconds (64 of them in one run) before it hits the error. Give it a longer wait than 7 seconds and you'll see the same `closed input`. The server's numbers don't depend on this.
 
 Read the numbers:
 

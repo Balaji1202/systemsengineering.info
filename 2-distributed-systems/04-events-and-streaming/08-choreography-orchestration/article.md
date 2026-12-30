@@ -106,7 +106,7 @@ The function decides; it doesn't do anything. Around it, the orchestrator must:
 2. **Send commands reliably**, for example through the [outbox](info:outbox), in the same transaction as the state change.
 3. **Make every command idempotent**, with an idempotency key built from the workflow id and the step (`order-4821:charge`), because commands will be retried and delivered twice.
 4. **Time out.** A step that never answers must not leave the order in `CHARGING` forever. A timeout isn't a failure, though: the payment may have gone through and only the reply was lost. [Sagas](info:sagas) shows what to do instead of guessing.
-5. **Compensate** on failure, in reverse order.
+5. **Compensate** on failure: for each step that already succeeded, send its undo command (a **compensation**, such as `RefundCard` for `ChargeCard`), in reverse order.
 6. **Expose state** to support staff and customers: "your order is waiting for payment".
 7. **Version the workflow**, because instances started under the old definition keep running after you deploy a new one.
 

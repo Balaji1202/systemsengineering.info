@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.concurrent.Executors;
 
 public class OrdersService {
-    static final String URL = System.getProperty("db", "jdbc:postgresql://localhost:56011/w11");
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:56011/perf");
     static final boolean POOLED = Boolean.getBoolean("pool");
     static final boolean JOIN = Boolean.getBoolean("join");
     static HikariDataSource pool;
@@ -63,14 +63,102 @@ public class OrdersService {
         System.out.println("pool=" + POOLED + " join=" + JOIN);
     }
 
-    // nPlusOne(conn) and joined(conn) are the two queries from the N+1 article,
-    // each appending JSON objects to a StringBuilder.
+    // The two queries from the N+1 article, each building the same JSON array.
+    static String nPlusOne(Connection conn) throws SQLException {
+        var sb = new StringBuilder("[");
+        try (var orders = conn.prepareStatement(
+                 "SELECT id, customer_id, total_cents FROM orders ORDER BY created_at DESC LIMIT 100");
+             var customer = conn.prepareStatement("SELECT name FROM customers WHERE id = ?")) {
+            var rs = orders.executeQuery();
+            while (rs.next()) {
+                customer.setLong(1, rs.getLong("customer_id"));
+                try (var c = customer.executeQuery()) {
+                    c.next();
+                    append(sb, rs.getLong("id"), rs.getLong("total_cents"), c.getString(1));
+                }
+            }
+        }
+        return sb.append(']').toString();
+    }
+
+    static String joined(Connection conn) throws SQLException {
+        var sb = new StringBuilder("[");
+        try (var st = conn.prepareStatement("""
+                SELECT o.id, o.total_cents, c.name
+                FROM orders o JOIN customers c ON c.id = o.customer_id
+                ORDER BY o.created_at DESC LIMIT 100""")) {
+            var rs = st.executeQuery();
+            while (rs.next()) append(sb, rs.getLong(1), rs.getLong(2), rs.getString(3));
+        }
+        return sb.append(']').toString();
+    }
+
+    static void append(StringBuilder sb, long id, long totalCents, String customer) {
+        if (sb.length() > 1) sb.append(',');
+        sb.append("{\"id\":").append(id).append(",\"totalCents\":").append(totalCents)
+          .append(",\"customer\":\"").append(customer).append("\"}");
+    }
 }
 ```
 
-The database sits behind the `DelayProxy` from [N+1 queries](info:n-plus-one) with 1 ms per round trip, so the laptop behaves like a service talking to a database in the same data center. That matters: on a local database with free round trips, this investigation would find nothing.
+The database sits behind the `DelayProxy` from [N+1 queries](info:n-plus-one) with 1 ms per round trip (`java DelayProxy.java 56011 localhost 5432 1`), so the laptop behaves like a service talking to a database in the same data center. That matters: on a local database with free round trips, this investigation would find nothing. The service's default `DB_URL` points at the proxy.
 
-The load generator, `OpenLoad.java`, is the open-loop client from [Load testing](info:load-testing) turned into a command-line tool: `java OpenLoad.java <url> <rate> <seconds>`. It counts distinct response bodies, so every row below also proves the responses stayed identical.
+The load generator, `OpenLoad.java`, is the open-loop client from [Load testing](info:load-testing) turned into a command-line tool. It counts errors and distinct response bodies, so every row below also proves the responses stayed identical:
+
+```java
+import java.net.URI;
+import java.net.http.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.LongAdder;
+
+// The open-loop client from Load testing as a command-line tool. Latency is measured from the
+// intended send time; it also counts errors and distinct response bodies.
+// Usage: java OpenLoad.java <url> <rate> <seconds>
+public class OpenLoad {
+    public static void main(String[] args) throws Exception {
+        var client = HttpClient.newHttpClient();
+        var req = HttpRequest.newBuilder(URI.create(args[0])).build();
+        int rate = Integer.parseInt(args[1]), total = rate * Integer.parseInt(args[2]);
+        var latencies = new ConcurrentLinkedQueue<Long>();
+        var bodies = ConcurrentHashMap.<Integer>newKeySet();
+        var errors = new LongAdder();
+        long start = System.nanoTime(), interval = 1_000_000_000L / rate;
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < total; i++) {
+                long intended = start + i * interval;
+                long sleep = intended - System.nanoTime();
+                if (sleep > 0) Thread.sleep(sleep / 1_000_000, (int) (sleep % 1_000_000));
+                pool.submit(() -> {
+                    try {
+                        var resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+                        if (resp.statusCode() != 200) errors.increment();
+                        else bodies.add(resp.body().hashCode());
+                    } catch (Exception e) {
+                        errors.increment();
+                    }
+                    latencies.add(System.nanoTime() - intended);   // measured from the schedule
+                });
+            }
+        }
+        long[] s = latencies.stream().mapToLong(Long::longValue).sorted().toArray();
+        System.out.printf("%d req/s | p50 %.1f ms | p99 %.1f ms | max %.1f ms | errors %d | distinct bodies %d%n",
+            rate, at(s, 50), at(s, 99), s[s.length - 1] / 1e6, errors.sum(), bodies.size());
+    }
+
+    static double at(long[] sorted, double p) {
+        return sorted[(int) Math.ceil(p / 100 * sorted.length) - 1] / 1e6;
+    }
+}
+```
+
+With the proxy running, start the service with the switches you want and send it load from a second terminal; the first, short run is the warm-up:
+
+```bash
+java -Dpool=true -Djoin=false -cp "lib/*" OrdersService.java
+java OpenLoad.java http://localhost:8090/orders 50 5
+java OpenLoad.java http://localhost:8090/orders 50 20
+```
 
 ## Goal and baseline
 

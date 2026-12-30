@@ -85,7 +85,41 @@ When a container starts, the runtime stacks the layers with an **overlay filesys
 
 ## Build steps create layers, and the cache follows them
 
-In a Dockerfile, every `RUN`, `COPY` and `ADD` produces a layer. Here's a small orders service with one dependency (Jackson), built from a `lib/` folder of jars and a `src/` folder:
+In a Dockerfile, every `RUN`, `COPY` and `ADD` produces a layer. Here's a small orders service with one dependency (Jackson). Make a project folder with a `src/` folder for the code and a `lib/` folder for the jars. The service answers one URL with a JSON order; save it as `src/OrdersApi.java`:
+
+```java
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.util.Map;
+
+public class OrdersApi {
+    public static void main(String[] args) throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+        server.createContext("/orders/42", exchange -> {
+            byte[] body = json.writeValueAsBytes(Map.of("id", 42, "status", "shipped"));
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        System.out.println("orders v1 listening on 8080");
+    }
+}
+```
+
+Download Jackson's three jars from Maven Central into `lib/`:
+
+```bash
+M=https://repo1.maven.org/maven2/com/fasterxml/jackson/core
+curl -sSfL -o lib/jackson-databind-2.23.1.jar $M/jackson-databind/2.23.1/jackson-databind-2.23.1.jar
+curl -sSfL -o lib/jackson-core-2.23.1.jar $M/jackson-core/2.23.1/jackson-core-2.23.1.jar
+curl -sSfL -o lib/jackson-annotations-2.23.jar $M/jackson-annotations/2.23/jackson-annotations-2.23.jar
+```
+
+And the `Dockerfile`, next to the two folders:
 
 ```dockerfile
 FROM eclipse-temurin:25-jdk AS build
@@ -119,9 +153,9 @@ docker history orders:v1 --format '{{.Size}}\t{{.CreatedBy}}' | head -6
 32.8kB	RUN /bin/sh -c useradd --system --uid 10001 …
 ```
 
-Your code is a 4 KB layer. The dependencies are a separate 2.4 MB layer below it, and the JRE and operating system are further down. Only the build stage's *output* reaches the final image: the JDK, the sources and the compiler stay in the `build` stage.
+`docker run --rm -p 8080:8080 orders:v1` starts it, and `curl localhost:8080/orders/42` answers `{"status":"shipped","id":42}` (stop it with Ctrl+C). Your code is a 4 KB layer. The dependencies are a separate 2.4 MB layer below it, and the JRE and operating system are further down. Only the build stage's *output* reaches the final image: the JDK, the sources and the compiler stay in the `build` stage.
 
-Docker reuses a cached layer when the instruction **and everything before it** are unchanged (for `COPY`, "unchanged" means the copied files have the same content). The first step that misses the cache rebuilds, and so does every step after it. Change one line in `OrdersApi.java` and rebuild:
+Docker reuses a cached layer when the instruction **and everything before it** are unchanged (for `COPY`, "unchanged" means the copied files have the same content). The first step that misses the cache rebuilds, and so does every step after it. Change one line in `OrdersApi.java` (say, `v1` to `v2` in the message) and rebuild:
 
 ```bash
 docker build --progress=plain -t orders:v2 . 2>&1 | grep -E 'CACHED|^#[0-9]+ \[' 
@@ -183,7 +217,7 @@ Practical consequences:
 
 A later layer can *hide* a file from an earlier one, but it can't remove it from the earlier layer's tarball. Deleting a file in a later step only adds a marker (a "whiteout" file) on top.
 
-Here's a mistake that ships to production more often than anyone admits. Save a fake credential in `db.env` and build:
+Here's a mistake that ships to production more often than anyone admits. In a new empty folder, save a fake credential with `echo 'DB_PASSWORD=not-a-real-password' > db.env`, and next to it this `Dockerfile`:
 
 ```dockerfile
 FROM eclipse-temurin:25-jre

@@ -15,7 +15,7 @@ Two words that sound alike mean different things, and keeping them apart prevent
 - A **fault** is one component deviating from its spec: a disk dies, a request times out, a process throws.
 - A **failure** is the system as a whole no longer giving users the service they need.
 
-You can't prevent faults. You can design so that faults don't become failures. That's **fault tolerance**, and it's always *for specific faults*. "Our checkout is reliable" means nothing. "Checkout keeps working if one app server or one availability zone dies, but not if Postgres's disk fills up" is something a reviewer can check.
+You can't prevent faults. You can design so that faults don't become failures. That's **fault tolerance**, and it's always *for specific faults*. "Our checkout is reliable" means nothing. "Checkout keeps working if one app server or one availability zone dies, but not if Postgres's disk fills up" is something a reviewer can check. (An **availability zone** is one data center, or a cluster of nearby ones, with its own power and network; a cloud region has several, so a fire or power cut in one leaves the others running.)
 
 ## Three kinds of faults
 
@@ -100,7 +100,7 @@ public class AckWriter {
 Run it for three seconds, then kill the database the hard way (`docker kill` sends `SIGKILL`: no clean shutdown), restart it, and count:
 
 ```bash
-java -cp postgresql-42.7.15.jar AckWriter.java 5433 off > acked.txt &
+java -cp lib/postgresql-42.7.15.jar AckWriter.java 5433 off > acked.txt &
 sleep 3
 docker kill crash-pg
 docker start crash-pg && sleep 3
@@ -108,7 +108,7 @@ wc -l < acked.txt
 docker exec crash-pg psql -U postgres -tA -c "SELECT count(*) FROM payments"
 ```
 
-Truncate the table between runs. On a MacBook (Apple M5, Docker Desktop), two runs of each setting gave:
+The writer dies with a connection error when the database does; that's expected. Run it once with `on` and once with `off`, and empty the table between runs with `docker exec crash-pg psql -U postgres -c "TRUNCATE payments"`. (The JDBC driver jar is the one from [SQL from Java](info:sql-from-java#the-driver), in a `lib` folder.) On a MacBook (Apple M5, Docker Desktop), two runs of each setting gave:
 
 ```
 synchronous_commit=on : acknowledged  6,963, rows after restart  6,963 -> lost 0
@@ -117,7 +117,7 @@ synchronous_commit=off: acknowledged 47,884, rows after restart 46,865 -> lost 1
 synchronous_commit=off: acknowledged 32,385, rows after restart 31,148 -> lost 1,237
 ```
 
-With the default, nothing was lost. With `off`, the client got through about seven times as many inserts in the same three seconds, and **over a thousand payments it had been told were saved simply don't exist**. The table isn't corrupted. The last fraction of a second of acknowledged work is gone, and nothing tells you so.
+With the default, nothing was lost. (You may even see one row *more* than was acknowledged: a commit that finished just as the database died, before its reply reached the client. That's not a loss: the client was never told either way.) With `off`, the client got through about seven times as many inserts in the same three seconds, and **over a thousand payments it had been told were saved simply don't exist**. The table isn't corrupted. The last fraction of a second of acknowledged work is gone, and nothing tells you so.
 
 Your numbers will differ: the loss window is the time between acknowledgement and the background flush. PostgreSQL documents it as up to three times `wal_writer_delay`, which is 200 ms by default, so up to about 0.6 seconds of commits. A faster machine fits more commits into that window, so it loses more rows per crash, not fewer.
 

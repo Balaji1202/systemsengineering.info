@@ -203,7 +203,7 @@ Line by line:
 
 ## When similar is not the same
 
-The toy vectors in the demo were chosen to mirror what happens with a real model. The source material for this chapter measured it with a real embedding model on Python questions: 15 pairs of paraphrases (same intent, same answer) and all 105 pairs of different questions from the same domain:
+The toy vectors in the demo were chosen to mirror what happens with a real model. Here is one measurement with a real embedding model on Python questions (a small experiment; your model and data will give different numbers, so treat it as an illustration and measure your own): 15 pairs of paraphrases (same intent, same answer) and all 105 pairs of different questions from the same domain:
 
 ```
 paraphrase pairs (15):            cosine min 0.619, median 0.806, max 0.914

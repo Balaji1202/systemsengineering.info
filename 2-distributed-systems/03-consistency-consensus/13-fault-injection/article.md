@@ -19,7 +19,29 @@ A weak harness checks that "the cluster is still running" or "no exceptions were
 
 And it deliberately does **not** check that unacknowledged writes are absent. Their outcome is legitimately unknown. Jepsen, which the [next article](info:jepsen) covers, records the same three outcomes: ok, fail, and "info" (unknown).
 
-Here's one 20-second run, printed in full by a small `ChaosReport` program that runs the same seed twice:
+Here's one 20-second run, printed in full by a small program that runs the same seed twice. Put it in the `raft/` folder with the rest:
+
+```java
+/** One chaos run, printed in full, twice: the same seed must give the same report. */
+public class ChaosReport {
+    public static void main(String[] args) {
+        long seed = Long.parseLong(args[0]);
+        for (int i = 0; i < 2; i++) {
+            long start = System.nanoTime();
+            Chaos.Report r = Chaos.run(seed, 20_000);
+            System.out.printf("chaos for 20 s (seed %d): %d crashes, %d partitions, %d elections, highest term %d%n",
+                    seed, r.crashes(), r.partitions(), r.elections(), r.highestTerm());
+            System.out.printf("writes: %d attempted, %d acknowledged, %d unknown (%d of them committed)%n",
+                    r.attempted(), r.acknowledged(), r.unknown(), r.unknownButCommitted());
+            System.out.printf("after healing: replicas identical %s, acknowledged missing %d, applied twice %d, violations %d%n",
+                    r.identical(), r.missing(), r.duplicated(), r.violations().size());
+            System.out.printf("(%d ms of real time)%n%n", (System.nanoTime() - start) / 1_000_000);
+        }
+    }
+}
+```
+
+Compile as before, and run it with `java -cp out ChaosReport 42`. The real-time line varies from machine to machine; everything else is the same everywhere:
 
 ```
 chaos for 20 s (seed 42): 10 crashes, 8 partitions, 10 elections, highest term 44
@@ -90,7 +112,7 @@ public class Campaign {
 }
 ```
 
-Results on a laptop (each line is 1,000 runs of 10 simulated seconds, and took between 5 and 15 seconds of real time):
+Run it as `java -cp out Campaign none 1000`, `java -cp out Campaign restriction 1000`, `java -cp out Campaign figure8 1000 lossy`, and so on. A typical run on a laptop (each line is 1,000 runs of 10 simulated seconds; the seed counts are the same on any machine, the real times in parentheses aren't):
 
 ```
 bug=none faults=crash+partition: 0 of 1000 seeds failed [] (13.5 s)

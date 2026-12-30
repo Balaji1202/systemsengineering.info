@@ -79,6 +79,8 @@ public class AllocationGuard {
 }
 ```
 
+Compile both classes and run the guard: `javac -d out CsvExport.java AllocationGuard.java`, then `java -cp out AllocationGuard`.
+
 ```
 trial 1: toCsv 35,824 B/call PASS | toCsvConcat 4,159,312 B/call FAIL
 trial 2: toCsv 35,824 B/call PASS | toCsvConcat 4,159,312 B/call FAIL
@@ -97,7 +99,7 @@ Other guards in the same spirit:
 - **Output hash**: a hash of the response for fixed input, so an "optimization" that changes the answer fails ([Reading profiles](info:reading-profiles) explained why equivalence matters).
 
 ```warn header="Allocation counts depend on the JDK"
-The number depends on the JDK version and on the JIT's escape analysis, which can remove allocations. Measure after a warm-up, measure only the current thread (the code must run on it), and pin the JDK version in CI. When you upgrade the JDK, re-measure and update the budget in a commit that says why.
+The number depends on the JDK version and on the JIT's escape analysis, which can remove allocations. Even how you launch matters: the same code run as `java AllocationGuard.java`, from source, measured 35,800 bytes per call instead of 35,824, just as stable. Measure after a warm-up, measure only the current thread (the code must run on it), and pin the JDK version in CI. When you upgrade the JDK, re-measure and update the budget in a commit that says why.
 ```
 
 ## Layer 2: timing, with statistics
@@ -210,6 +212,35 @@ public class Compare {
         return Math.sqrt(s / (a.length - 1));
     }
 }
+```
+
+`runs.txt` holds one run per line, the label and the mean time, in the order they ran. The 24 runs above:
+
+```text
+A 6.952
+A2 6.793
+B 7.104
+A 6.822
+A2 6.896
+B 6.972
+A 6.999
+A2 6.823
+B 7.204
+A 6.889
+A2 6.804
+B 7.090
+A 6.658
+A2 6.828
+B 6.852
+A 7.091
+A2 7.173
+B 7.078
+A 6.951
+A2 7.098
+B 7.085
+A 6.901
+A2 6.907
+B 7.280
 ```
 
 ```

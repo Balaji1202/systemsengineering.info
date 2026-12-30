@@ -13,7 +13,7 @@ public class Replay {
         int count = Integer.parseInt(args[2]);
 
         Map<String, Object> config = Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.deserializer", StringDeserializer.class,
                 "value.deserializer", StringDeserializer.class);
 

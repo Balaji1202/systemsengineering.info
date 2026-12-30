@@ -8,7 +8,7 @@ This is a deep dive: it builds on [Infrastructure as code with Terraform](info:t
 
 Once the same database, security group, and alarms have been copied into three configurations, it's time to extract them, just as you'd extract a function: inputs in, resources out, reused everywhere. A Terraform **module** is that function for infrastructure. And just as you deploy the same service to staging and production with different settings, you need several **environments** built from the same code, without copying it and watching the copies drift apart.
 
-As in the rest of this chapter, nothing here was applied to a real cloud account.
+As in the rest of this chapter, nothing here was applied to a real cloud account. The module test near the end needs no account, though, and it was run.
 
 ## A module is a directory
 
@@ -104,7 +104,7 @@ output "exports_bucket_arn" {
 
 The resources now have module-prefixed addresses, such as `module.exports.aws_s3_bucket.this`. Calling the module twice, say `module "exports"` and `module "audit_logs"`, creates two independent sets of four resources each, all with public access blocked and expiry configured, because the module makes that the only way to get a bucket.
 
-That's the real value of a module: **a reviewed baseline**. Every team that asks for a bucket gets encryption, versioning, blocked public access and expiry, without having to remember them.
+That's the real value of a module: **a reviewed baseline**. Every team that asks for a bucket gets versioning, blocked public access and expiry (and encryption, which S3 applies to every new object by default), without having to remember them.
 
 ```warn header="Moving resources into a module changes their addresses"
 If the bucket already exists as `aws_s3_bucket.exports`, wrapping it in a module changes its address to `module.exports.aws_s3_bucket.this`. To Terraform that looks like "destroy the old one, create a new one". Tell it the resource moved instead, with a `moved` block in the root module:
@@ -240,7 +240,7 @@ Order applies by dependency: network first, then databases and clusters, then ap
   }
   ```
 
-  The second run checks that the validation rule actually rejects bad input. Tests that apply real resources in a sandbox account and destroy them afterwards catch more (permissions, quotas, provider quirks), at the cost of time and money.
+  Run it from `modules/bucket` with `terraform init`, then `terraform test`. No credentials are needed, and the output ends with `Success! 2 passed, 0 failed.` The second run checks that the validation rule actually rejects bad input. Tests that apply real resources in a sandbox account and destroy them afterwards catch more (permissions, quotas, provider quirks), at the cost of time and money.
 - **Policy as code**: scanners like `trivy config` and `checkov`, or policies in Open Policy Agent, check configurations and plans for public buckets, unencrypted storage, `0.0.0.0/0` rules and missing tags.
 - **Cost estimates** on the plan, as [Managed services and cost](info:managed-services-cost) describes.
 - **Drift detection**: a scheduled `plan` per stack.

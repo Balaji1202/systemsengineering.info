@@ -19,7 +19,7 @@ How do you run five nodes in one process? There are two reasonable choices.
 We'll use the simulation, for three reasons:
 
 - **Determinism.** All randomness (delays, election timeouts, which node crashes) comes from one `Random` with one seed. The same seed gives exactly the same run, event for event. A bug found once can be replayed forever.
-- **Speed.** Virtual time doesn't wait. In the [fault injection](info:fault-injection) article, ten simulated seconds of chaos with four clients take about 150 ms of real time on a laptop, so we can run a thousand of them in a few seconds.
+- **Speed.** Virtual time doesn't wait. In the [fault injection](info:fault-injection) article, ten simulated seconds of chaos with four clients take a few tens of milliseconds of real time on a laptop, so a thousand of them run in seconds.
 - **No locks.** Every handler runs alone, so the code reads like the paper's Figure 2, without lock discipline and without the deadlocks that come with it.
 
 The cost: the nodes don't run real network code, and the simulation can't find races inside a node. It tests the **algorithm**, not a production server. FoundationDB made this approach famous as "deterministic simulation testing"; TigerBeetle uses it too.
@@ -36,6 +36,8 @@ Everything lives in one folder, `raft/`, with one top-level type per file (plus 
 javac -d out *.java
 java -cp out HarnessTests
 ```
+
+`Node.java` calls methods that the next three articles write (`resetElectionTimer`, `propose`, `onVote` and the rest), so the project compiles only once you've added the code from [leader election](info:leader-election), [log replication](info:log-replication) and [Raft safety](info:raft-safety). Write the files from this article now, and run `HarnessTests` and the test class of each article when you reach the end of Raft safety. Each later article runs its own test class the same way: `java -cp out ElectionTests`, and so on.
 
 The files we write in this article:
 

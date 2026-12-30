@@ -6,7 +6,7 @@ Both are still among the most common serious flaws, and both have well-understoo
 
 ## SQL injection
 
-When a query is built by pasting strings together, the input can change the query's *structure*, not just its values. Here's a login check and a product search written that way, against the `shop` database from [Setup](info:setup):
+When a query is built by pasting strings together, the input can change the query's *structure*, not just its values. Here's a login check and a product search written that way, against the `security` database from [authentication and authorization](info:authn-authz):
 
 ```java
 import java.sql.*;
@@ -43,7 +43,7 @@ public class Injection {
     }
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:5432/shop";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/security");
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             try (Statement st = db.createStatement()) {
                 st.execute("DROP TABLE IF EXISTS users, products");

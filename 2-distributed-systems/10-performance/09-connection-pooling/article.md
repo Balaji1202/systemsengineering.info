@@ -12,7 +12,15 @@ More connections don't mean more work done. A database with 2 CPU cores can run 
 
 ## Measured: pool size against throughput
 
-Here's a Postgres 18 container limited to 2 CPUs (`docker run --cpus=2 postgres:18`), loaded with `pgbench`'s sample data (1 million rows in `pgbench_accounts`). The program runs **200 concurrent clients** (virtual threads) that share one HikariCP pool. Each client borrows a connection, runs a query that sums 2,000 rows, and returns it. It repeats for 10 seconds per pool size.
+Here's a Postgres 18 container limited to 2 CPUs, on port 5434 so it doesn't clash with `se-postgres`, loaded with `pgbench`'s sample data (`-s 10` makes 1 million rows in `pgbench_accounts`). Port 6432 is for PgBouncer, later in the article:
+
+```bash
+docker run -d --name pool-pg --cpus=2 -e POSTGRES_PASSWORD="$PGPASSWORD" \
+  -p 127.0.0.1:5434:5432 -p 127.0.0.1:6432:6432 postgres:18
+docker exec pool-pg pgbench -i -s 10 -U postgres postgres
+```
+
+The program runs **200 concurrent clients** (virtual threads) that share one HikariCP pool. Each client borrows a connection, runs a query that sums 2,000 rows, and returns it. It repeats for 10 seconds per pool size.
 
 The Maven dependency, if you're following along in a project:
 
@@ -34,7 +42,7 @@ public class PoolSweep {
     public static void main(String[] args) throws Exception {
         for (int size : new int[] {2, 4, 8, 16, 32, 64}) {
             var config = new HikariConfig();
-            config.setJdbcUrl("jdbc:postgresql://localhost:55511/postgres");
+            config.setJdbcUrl(System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5434/postgres"));
             config.setUsername("postgres");
             config.setPassword(System.getenv("PGPASSWORD"));
             config.setMaximumPoolSize(size);
@@ -81,7 +89,7 @@ public class PoolSweep {
 }
 ```
 
-A typical run:
+With HikariCP and its dependency `slf4j-api` in `lib` next to the PostgreSQL driver, run `java -cp "lib/*" PoolSweep.java`. A typical run:
 
 ```
 pool   2 |   7195 queries/s | wait for connection   27.5 ms | hold  0.28 ms
@@ -105,9 +113,11 @@ The peak depends on the workload. CPU-bound queries peak near the number of data
 Now let's go past the limit. This is `pgbench -S` (read-only primary-key lookups) against the same container, run from a second container so the load generator doesn't share the database's 2 CPUs:
 
 ```bash
-docker run --rm --network container:w11-pg -e PGPASSWORD=pw postgres:18 \
+docker run --rm --network container:pool-pg -e PGPASSWORD="$PGPASSWORD" postgres:18 \
   pgbench -h 127.0.0.1 -p 5432 -U postgres -S -T 15 -c 90 -j 4 postgres
 ```
+
+`--network container:pool-pg` puts the second container in the first one's network, so `127.0.0.1` is the database. Change `-c` for each row.
 
 ```
 clients   tps       average latency
@@ -147,6 +157,22 @@ pool_mode = transaction
 default_pool_size = 8
 max_client_conn = 1000
 ```
+
+To try it, install PgBouncer inside the database container (the `postgres:18` image is Debian with the PostgreSQL package repository configured), write the configuration above with three more lines, and copy the `postgres` user's password hash into the `auth_file`:
+
+```bash
+docker exec pool-pg sh -c 'apt-get update && apt-get install -y pgbouncer'
+docker exec -it -u postgres pool-pg bash
+mkdir -p /tmp/pgb && cd /tmp/pgb
+# write pgbouncer.ini: the configuration above, plus
+#   listen_addr = *                           (accept connections from outside the container)
+#   pidfile = /tmp/pgb/pgbouncer.pid          (required to run in the background)
+#   and auth_file = /tmp/pgb/userlist.txt
+psql -tAc "SELECT format('\"%s\" \"%s\"', rolname, rolpassword) FROM pg_authid WHERE rolname = 'postgres'" > userlist.txt
+pgbouncer -d pgbouncer.ini
+```
+
+Then run the same pgbench with `-p 6432`. To count the real database connections in the middle of a run: `docker exec pool-pg psql -U postgres -tAc "SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend'"` (it counts its own connection too).
 
 The same pgbench runs through PgBouncer 1.26 (port 6432), counting the real database connections in the middle of each run:
 

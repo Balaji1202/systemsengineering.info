@@ -72,7 +72,7 @@ public class Account {
     }
 
     // ---- the event store: append-only, one row per event ----
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
 
     static Connection connect() throws SQLException {
         return DriverManager.getConnection(URL, "postgres", System.getenv("PGPASSWORD"));

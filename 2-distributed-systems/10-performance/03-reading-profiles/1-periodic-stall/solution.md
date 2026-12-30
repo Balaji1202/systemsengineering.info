@@ -1,6 +1,10 @@
 Build the new table without holding anything, then publish it with a single write to a `volatile` field. Readers read the field once and use whatever table they got:
 
 ```java
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.util.concurrent.Executors;
+
 public class FixedServer {
     static volatile long[] prices = new long[1_000];
 
@@ -25,7 +29,15 @@ public class FixedServer {
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
     }
-    // work() and sleep() as before
+    static long work() {                         // about a millisecond of CPU, as before
+        long x = 0;
+        for (int i = 0; i < 300_000; i++) x += Long.numberOfTrailingZeros(x * 31 + i);
+        return x;
+    }
+
+    static void sleep(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { throw new RuntimeException(e); }
+    }
 }
 ```
 

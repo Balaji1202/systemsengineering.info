@@ -104,7 +104,7 @@ When you run `kubectl apply -f orders.yaml`, all you do is write desired state i
 
 ## A Deployment, a Service and some configuration
 
-Here's the orders service from [Build once, promote everywhere](info:build-once-promote), described for Kubernetes. Three documents in one file, separated by `---`:
+Here's the orders service from [Build once, promote everywhere](info:build-once-promote), described for Kubernetes. Three documents in one file, separated by `---`; save it as `orders.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -222,7 +222,7 @@ The **Events** at the bottom of `kubectl describe` are the most underused source
 
 ## Try it on a local cluster
 
-You can run a real cluster on your laptop with **kind** (Kubernetes in Docker), which runs each node as a Docker container. Install it from its website, then:
+You can run a real cluster on your laptop with **kind** (Kubernetes in Docker), which runs each node as a Docker container. You need two tools: `kind` itself ([kind.sigs.k8s.io](https://kind.sigs.k8s.io), or `brew install kind` on a Mac) and `kubectl`, the command-line client ([kubernetes.io/docs/tasks/tools](https://kubernetes.io/docs/tasks/tools/); Docker Desktop already includes it). Then:
 
 ```bash
 kind create cluster --name lab
@@ -242,7 +242,7 @@ kubectl apply -f orders.yaml
 kubectl get pods -w
 ```
 
-You should see three pods go from `ContainerCreating` to `Running` with `1/1` ready. Then try the control loop for real:
+`-w` keeps watching and printing changes; press Ctrl+C to stop it. You should see three pods go from `ContainerCreating` to `Running` with `1/1` ready. Then try the control loop for real:
 
 ```bash
 kubectl delete pod <one of the pod names>

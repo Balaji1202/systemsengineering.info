@@ -117,7 +117,7 @@ What each piece is for:
 - **The image** is built on every run, which proves the Dockerfile still works, but pushed only from `main`. The layer cache (`type=gha`) stores Docker layers in GitHub's cache, so unchanged layers ([Container images](info:container-images)) aren't rebuilt.
 - **The tag is the commit SHA**: unique, immutable in practice, and traceable to the exact code.
 
-The workflow wasn't run for this article; check yours with `actionlint`, a linter for workflow files, before you push it.
+The workflow wasn't run on GitHub for this article, but it passes `actionlint`, a linter for workflow files. Check yours with it before you push.
 
 ```smart header="Testcontainers or service containers?"
 GitHub Actions can start databases for a job with a `services:` block, much like a Compose file. Testcontainers does the same from inside the tests. Prefer Testcontainers for Java projects: the tests start the exact database they need, the same way on a laptop and in CI, and each test class can get a fresh one. Service containers are handy when the tests aren't written in Java, or when the database must be configured in ways the tests don't control.

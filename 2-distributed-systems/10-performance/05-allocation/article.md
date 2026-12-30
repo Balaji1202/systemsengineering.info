@@ -173,30 +173,64 @@ That's common: code that allocates a lot also burns CPU doing it, so the CPU pro
 
 ## Reusing buffers
 
-If a handler needs a large temporary buffer per request, you can keep one per thread instead:
+If a handler needs a large temporary buffer per request, you can keep one per thread instead, in a `ThreadLocal`. This program compares that with `new byte[64 * 1024]` per call, in a loop that writes 2,000 bytes into the buffer:
 
 ```java
-static final ThreadLocal<byte[]> BUFFER = ThreadLocal.withInitial(() -> new byte[64 * 1024]);
+import java.lang.management.ManagementFactory;
+import java.util.Arrays;
 
-static long reused(int seed) {
-    byte[] buf = BUFFER.get();
-    Arrays.fill(buf, (byte) 0);          // must be cleared: the last request's bytes are still there
-    return fill(buf, seed);
+// A 64 KB buffer per call, fresh or reused from a ThreadLocal.
+public class BufferReuse {
+    static final ThreadLocal<byte[]> BUFFER = ThreadLocal.withInitial(() -> new byte[64 * 1024]);
+    static long sink;
+
+    static long fresh(int seed) {
+        byte[] buf = new byte[64 * 1024];
+        return fill(buf, seed);
+    }
+
+    static long reused(int seed) {
+        byte[] buf = BUFFER.get();
+        Arrays.fill(buf, (byte) 0);          // must be cleared: the last request's bytes are still there
+        return fill(buf, seed);
+    }
+
+    static long fill(byte[] buf, int seed) {  // the "request" writes 2,000 bytes and reads them back
+        long sum = 0;
+        for (int i = 0; i < 2_000; i++) buf[i] = (byte) (seed + i);
+        for (int i = 0; i < 2_000; i++) sum += buf[i];
+        return sum;
+    }
+
+    public static void main(String[] args) {
+        var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long id = Thread.currentThread().threadId();
+        for (int i = 0; i < 200_000; i++) sink += fresh(i) + reused(i);       // warm up
+        for (int round = 0; round < 3; round++) {
+            for (String v : new String[] {"fresh", "reused"}) {
+                long b0 = mx.getThreadAllocatedBytes(id), t0 = System.nanoTime();
+                for (int i = 0; i < 200_000; i++) sink += v.equals("fresh") ? fresh(i) : reused(i);
+                long ns = System.nanoTime() - t0, bytes = mx.getThreadAllocatedBytes(id) - b0;
+                System.out.printf("round %d %-7s %5d ns/call %,10.1f B/call%n",
+                    round, v, ns / 200_000, bytes / 200_000.0);
+            }
+        }
+    }
 }
 ```
 
-Compared with `new byte[64 * 1024]` per call, in a loop that writes 2,000 bytes into the buffer, three rounds after warm-up:
+A typical run, three rounds after warm-up:
 
 ```
-round 0 fresh     1358 ns/call  65,552.0 B/call
-round 0 reused    1214 ns/call       0.0 B/call
-round 1 fresh     1354 ns/call  65,552.0 B/call
-round 1 reused    1219 ns/call       0.0 B/call
-round 2 fresh     1349 ns/call  65,552.0 B/call
-round 2 reused    1219 ns/call       0.0 B/call
+round 0 fresh    1776 ns/call   65,552.0 B/call
+round 0 reused   1279 ns/call        0.0 B/call
+round 1 fresh    1706 ns/call   65,552.0 B/call
+round 1 reused   1267 ns/call        0.0 B/call
+round 2 fresh    1656 ns/call   65,552.0 B/call
+round 2 reused   1228 ns/call        0.0 B/call
 ```
 
-64 KB less garbage per call, but only about 10% faster in this loop: the fresh array has to be zeroed, and so does the reused one. The main saving is the garbage the collector no longer has to deal with, which a single-threaded loop on a quiet machine barely shows. Under load, with many threads allocating at once, fewer bytes means fewer collections.
+64 KB less garbage per call, but only about a quarter faster in this loop: the fresh array has to be zeroed by the JVM, and the reused one by `Arrays.fill`, so both still write 64 KB per call. The main saving is the garbage the collector no longer has to deal with, which a single-threaded loop on a quiet machine barely shows. Under load, with many threads allocating at once, fewer bytes means fewer collections.
 
 Reuse has real costs, and they're why it should be the last tool you reach for:
 
@@ -268,7 +302,13 @@ A straight line, about 1.1 KB per request, then death. The bounded version runs 
 
 ### Finding the leak in a running process
 
-`jcmd <pid> GC.class_histogram` forces a full collection and then counts the objects that are still reachable, by class. One histogram tells you little; two, a few seconds or minutes apart, tell you what's growing. The leaking program, run with a larger heap and slowed down, gave:
+`jcmd <pid> GC.class_histogram` forces a full collection and then counts the objects that are still reachable, by class. One histogram tells you little; two, a few seconds or minutes apart, tell you what's growing. The leaking program, run with a larger heap and slowed down (the second argument is a pause in milliseconds after every 1,000 requests), gave:
+
+```bash
+java -Xmx1g RequestLog.java leak 50 &
+jcmd <pid> GC.class_histogram | head -6       # now, and again a few seconds later
+```
+
 
 ```
 first histogram:

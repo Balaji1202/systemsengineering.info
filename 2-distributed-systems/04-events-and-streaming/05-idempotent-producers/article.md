@@ -61,7 +61,7 @@ public class AbortDemo {
     static List<String> readAll(String isolation) {
         var seen = new ArrayList<String>();
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", "reader-" + isolation + System.nanoTime(),
                 "auto.offset.reset", "earliest",
                 "isolation.level", isolation,
@@ -74,11 +74,11 @@ public class AbortDemo {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1))).all().get();
         }
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "transactional.id", "shipping-writer",
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
@@ -159,7 +159,7 @@ while (true) {
 
 `in` is a consumer with `enable.auto.commit=false` and `isolation.level=read_committed`; `out` is a producer with a `transactional.id`. If the process dies mid-batch, the transaction is never committed: its output records stay invisible to `read_committed` readers, and the input offsets don't advance, so the batch is redone.
 
-We measured it with 1,000 input records, batches of 100, and a crash after 450 outputs, once without transactions (flush, then `commitSync` the input offsets) and once with them. A `read_committed` reader then counted the output topic:
+We measured it with 1,000 input records, batches of 100, and a crash after 450 outputs, once without transactions (flush, then `commitSync` the input offsets) and once with them. A `read_committed` reader then counted the output topic. The first task turns the loop above into that complete program.
 
 ```
 plain:         records written 1050, visible 1050, distinct 1000
@@ -183,7 +183,7 @@ import java.util.Map;
 public class Zombie {
     static KafkaProducer<String, String> instance() {
         var p = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "transactional.id", "enricher-0",          // the same id: "the same logical worker"
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class));

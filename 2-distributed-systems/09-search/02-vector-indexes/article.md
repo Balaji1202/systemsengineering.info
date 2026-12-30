@@ -223,7 +223,15 @@ pgvector has changed its defaults between releases. In the version used here (pg
 
 ## Filters break the index
 
-Real queries have a `WHERE` clause: this tenant, this product, documents the user may read. That is where approximate indexes surprise people. Search only tenant 7, which owns about 5% of the rows (5,086 of 100,000), with HNSW:
+Real queries have a `WHERE` clause: this tenant, this product, documents the user may read. That is where approximate indexes surprise people. Go back to HNSW first, since the last section replaced it with IVFFlat:
+
+```sql
+DROP INDEX items_embedding_ivf;
+SET maintenance_work_mem = '512MB';
+CREATE INDEX items_embedding_hnsw ON items USING hnsw (embedding vector_cosine_ops);
+```
+
+Now search only tenant 7, which owns about 5% of the rows (about 5,000 of 100,000):
 
 ```bash
 java -cp "lib/*" -Dtenant=7 VectorBench.java hnsw.ef_search 40 100 400

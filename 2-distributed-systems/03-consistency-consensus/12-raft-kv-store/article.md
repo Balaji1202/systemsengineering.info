@@ -200,6 +200,92 @@ chaos seed 3: 4190 attempted, 4162 acknowledged, 28 outcome unknown, of which 28
 
 Most "unknown" writes actually committed. Without deduplication, retrying each would have applied it twice.
 
+### The whole program
+
+Here is `KvTests.java` with the three tests above, the `kv` helper, and the chaos count (`Chaos.Report` already records `unknownButCommitted`). Put it in the `raft/` folder next to `KvStore.java`, compile as before, and run `java -cp out KvTests`:
+
+```java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class KvTests {
+    public static void main(String[] args) {
+        correctness();
+        reads();
+        retries();
+        unknownButCommitted();
+    }
+
+    static KvStore kv(Node node) {
+        return (KvStore) node.stateMachine;
+    }
+
+    static void correctness() {
+        Cluster c = new Cluster(5, 1, KvStore::new);
+        c.waitForLeader(3000);
+        int ok = 0;
+        for (int i = 0; i < 300; i++) {
+            if (c.submitAndWait("set user:" + i + " v" + i, 1000).outcome() == Cluster.Outcome.OK) ok++;
+        }
+        c.sim.runFor(200);                                     // let followers learn the commit index
+        int wrong = 0;
+        for (Node node : c.nodes) {
+            for (int i = 0; i < 300; i++) if (!("v" + i).equals(kv(node).read("user:" + i))) wrong++;
+        }
+        System.out.println(ok + "/300 acknowledged; wrong or missing values in 1500 reads: " + wrong
+                + "; violations: " + c.observer.violations.size());
+    }
+
+    static void reads() {
+        Cluster c = new Cluster(5, 2, KvStore::new);
+        c.waitForLeader(3000);
+        int stale = 0, followerReads = 0;
+        List<Long> logReadMs = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            c.submitAndWait("set cart:" + i + " " + i, 1000);
+            for (Node node : c.nodes) {                        // right after the acknowledgement
+                if (node == c.leader()) continue;
+                followerReads++;
+                if (!String.valueOf(i).equals(kv(node).read("cart:" + i))) stale++;
+            }
+            long start = c.sim.now();
+            c.submitAndWait("get cart:" + i, 1000);            // a read through the log
+            logReadMs.add(c.sim.now() - start);
+        }
+        Collections.sort(logReadMs);
+        System.out.println("follower reads right after an acknowledged write: " + stale + " of "
+                + followerReads + " stale");
+        System.out.println("reads through the log: median " + logReadMs.get(100) + " ms, max "
+                + logReadMs.getLast() + " ms (simulated); local leader read: 0 ms, no messages");
+    }
+
+    static void retries() {
+        Cluster c = new Cluster(5, 3, KvStore::new);
+        c.waitForLeader(3000);
+        String r1 = c.submitAndWait("incr visits", 1000).value();
+        String r2 = c.submitAndWait("incr visits", 1000).value();     // a plain retry
+        String d1 = c.submitAndWait("@cli1/7 incr orders", 1000).value();
+        String d2 = c.submitAndWait("@cli1/7 incr orders", 1000).value();   // the same request again
+        c.sim.runFor(200);
+        StringBuilder everywhere = new StringBuilder();
+        for (Node node : c.nodes) everywhere.append(kv(node).read("orders"));
+        System.out.println("plain retry: " + r1 + ", " + r2 + " -> visits = " + kv(c.leader()).read("visits"));
+        System.out.println("with id:     " + d1 + ", " + d2 + " -> orders = " + kv(c.leader()).read("orders")
+                + " on every replica: " + everywhere);
+    }
+
+    static void unknownButCommitted() {
+        for (long seed = 1; seed <= 3; seed++) {
+            Chaos.Report r = Chaos.run(seed, 10_000);
+            System.out.println("chaos seed " + seed + ": " + r.attempted() + " attempted, " + r.acknowledged()
+                    + " acknowledged, " + r.unknown() + " outcome unknown, of which " + r.unknownButCommitted()
+                    + " did commit");
+        }
+    }
+}
+```
+
 ## Guarantees and limits
 
 What this store promises, written the way it should be in its README:

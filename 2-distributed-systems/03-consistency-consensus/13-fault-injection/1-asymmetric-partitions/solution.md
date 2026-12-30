@@ -12,11 +12,11 @@ In the chaos loop, draw from five cases instead of four, and add:
             }
 ```
 
-`heal()` clears one-way blocks too, so nothing else changes. A typical campaign:
+`heal()` clears one-way blocks too, so nothing else changes. `Campaign` uses `Chaos.run`, so `java -cp out Campaign none 1000` and `java -cp out Campaign restriction 300` now include the new fault (the label still says `crash+partition`). A typical run:
 
 ```
-bug=none: 0 of 1000 seeds failed
-bug=restriction: 270 of 300 seeds failed
+bug=none faults=crash+partition: 0 of 1000 seeds failed [] (8.4 s)
+bug=restriction faults=crash+partition: 270 of 300 seeds failed [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]... (3.9 s)
 ```
 
 Correct Raft stays safe, and the harness still catches the broken variant (90 percent of runs), so it hasn't been weakened.

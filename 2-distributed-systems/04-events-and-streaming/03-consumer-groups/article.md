@@ -37,7 +37,7 @@ public class GroupDemo {
         running.put(name, flag);
         Thread.ofVirtual().start(() -> {
             try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                    "bootstrap.servers", "localhost:9092",
+                    "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                     "group.id", "invoicing",
                     "group.protocol", "consumer",
                     "key.deserializer", StringDeserializer.class,
@@ -59,7 +59,7 @@ public class GroupDemo {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 6, (short) 1))).all().get();
         }
         startConsumer("c0");
@@ -148,7 +148,7 @@ public class LagLab {
 
     static void producer() {
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             long next = System.nanoTime();
@@ -163,7 +163,7 @@ public class LagLab {
 
     static void consumer() {
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", GROUP,
                 "group.protocol", "consumer",
                 "auto.offset.reset", "earliest",
@@ -204,7 +204,7 @@ public class LagLab {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 3, (short) 1))).all().get();
             Thread.ofVirtual().start(LagLab::producer);
             Thread.ofVirtual().start(LagLab::consumer);
@@ -240,6 +240,8 @@ t= 90s  lag=  1589  per partition=[5, 399, 1185]  time lag= 15.6s
 t=100s  lag=  1114  per partition=[3, 118, 993]  time lag= 13.1s
 t=110s  lag=   849  per partition=[6, 6, 837]  time lag= 10.7s
 ```
+
+Your numbers will differ, but the shape should be the same. When the program stops, all three consumers leave the group at once, and the client may print a `Reconciliation failed` error with a stack trace while closing. It's harmless here: the run is over.
 
 Read it in three parts.
 

@@ -5,7 +5,9 @@ Someone creates the production database by clicking through the cloud console. A
 It replaces "someone clicked around in the cloud console and nobody remembers what" with a history you can read, review and roll back. This chapter uses **Terraform**, the most widely used IaC tool, and AWS as the example cloud. The ideas carry over to Google Cloud and Azure, and the last section maps the names.
 
 ```smart header="What was run for this chapter"
-Terraform needs a cloud account to apply anything, and none was used to write this chapter. The configurations are minimal and follow the providers' documented resources, but they weren't applied. Where the article says what a command prints, it describes the shape of the output rather than quoting a real run. Run them in a sandbox account and read every plan.
+Terraform needs a cloud account to plan or apply anything, and none was used to write this chapter. The configurations are minimal and follow the providers' documented resources, but they weren't applied. Where the article says what `plan` or `apply` prints, it describes the shape of the output rather than quoting a real run. Run them in a sandbox account and read every plan.
+
+Some commands need no account at all. With Terraform 1.17 and AWS provider 6.75, `terraform init`, `terraform validate` and `terraform fmt -check` pass on this article's `main.tf`, and the module test in [the next article](info:terraform-modules) passes too.
 ```
 
 ## How Terraform works
@@ -83,14 +85,14 @@ output "exports_bucket_arn" {
 
 Read it top to bottom:
 
-- `required_providers` **pins** the provider. `~> 6.0` allows any 6.x release, but not 7.0, which may contain breaking changes. `terraform init` records the exact version it picked in `.terraform.lock.hcl`; commit that file, like a `package-lock.json`.
+- `required_providers` **pins** the provider. `~> 6.0` allows any 6.x release, but not 7.0, which may contain breaking changes. `terraform init` records the exact version it picked in `.terraform.lock.hcl`; commit that file, so every machine and every CI run uses the same provider version.
 - `provider "aws"` configures the provider. There are no credentials in the file: the provider reads them from the environment (`AWS_PROFILE`, or short-lived credentials from single sign-on or CI). Never put keys in `.tf` files.
 - A **variable** with a `validation` block rejects typos before anything happens: `-var env=prd` fails at plan time.
 - Each `resource` block has a **type** (`aws_s3_bucket`) and a **local name** (`exports`). Together they form an **address**, `aws_s3_bucket.exports`, which is how Terraform tracks it.
 - `aws_s3_bucket.exports.id` is a **reference** to another resource's attribute. References also tell Terraform the order: the versioning and public-access settings can only be created after the bucket exists. You rarely need to state dependencies yourself.
 - Bucket names are global across all AWS accounts, so a real one needs a unique suffix.
 
-Run it:
+Install Terraform ([developer.hashicorp.com/terraform/install](https://developer.hashicorp.com/terraform/install), or `brew install hashicorp/tap/terraform` on a Mac), then run it in the folder that holds `main.tf`:
 
 ```bash
 terraform init
@@ -98,7 +100,9 @@ terraform plan -var env=dev
 terraform apply -var env=dev
 ```
 
-`plan` lists the three resources with a `+` (create) and ends with a summary line saying 3 to add, 0 to change, 0 to destroy. `apply` shows the same plan, asks you to type `yes`, creates them, and prints the output `exports_bucket_arn`.
+Without an AWS account, stop after `init` and run `terraform validate` instead: it checks the configuration (syntax, types, references) and prints `Success! The configuration is valid.` A `plan` without credentials fails with `No valid credential sources found`.
+
+With an account, `plan` lists the three resources with a `+` (create) and ends with a summary line saying 3 to add, 0 to change, 0 to destroy. `apply` shows the same plan, asks you to type `yes`, creates them, and prints the output `exports_bucket_arn`.
 
 ## Always read the plan
 

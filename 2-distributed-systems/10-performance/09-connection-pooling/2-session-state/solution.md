@@ -2,7 +2,7 @@
 import java.sql.*;
 
 public class SessionLeak {
-    static final String URL = "jdbc:postgresql://localhost:56432/tenantdemo";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:6432/tenantdemo");
 
     public static void main(String[] args) throws Exception {
         String pw = System.getenv("PGPASSWORD");

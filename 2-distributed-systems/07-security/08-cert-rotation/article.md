@@ -12,7 +12,16 @@ Short-lived certificates are safe only if one fact holds: a certificate can be r
 
 Java's TLS stack asks a **key manager** for the certificate and private key during each handshake. So the trick is a key manager that delegates to whichever real key manager is current, and lets us swap the current one atomically. New handshakes pick up the new certificate; nothing restarts.
 
-To have a second certificate, issue `server-v2.p12` for `localhost` from the same CA, with the same `issue` steps as in [mutual TLS](info:mtls). Then this program starts an HTTPS server with the rotating key manager, opens one **long-lived** client connection, sends 200 requests each on a **fresh** connection with the swap after request 100, and finally uses the long-lived connection again:
+To have a second certificate, issue `server-v2.p12` for `localhost` from the same CA. In the lab directory from [mutual TLS](info:mtls), load the `issue` function from `make-certs.sh` into your shell and call it once more:
+
+```bash
+export KEYSTORE_PASSWORD=pick-a-lab-password     # the one you used for make-certs.sh
+P="$KEYSTORE_PASSWORD"
+eval "$(sed -n '/^issue() {/,/^}/p' make-certs.sh)"
+issue server-v2.p12 localhost "san=dns:localhost" -ext eku=serverAuth -validity 30
+```
+
+Then this program starts an HTTPS server with the rotating key manager, opens one **long-lived** client connection, sends 200 requests each on a **fresh** connection with the swap after request 100, and finally uses the long-lived connection again:
 
 ```java
 import com.sun.net.httpserver.*;
@@ -35,6 +44,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public class Rotation {
     static final char[] PW = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+    static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8444"));
 
     // hands out whichever key manager is current; every NEW handshake asks again
     static class RotatingKeyManager extends X509ExtendedKeyManager {
@@ -79,13 +89,13 @@ public class Rotation {
         var km = new RotatingKeyManager(load("server.p12"));
         SSLContext serverCtx = SSLContext.getInstance("TLS");
         serverCtx.init(new KeyManager[]{km}, null, null);
-        HttpsServer server = HttpsServer.create(new InetSocketAddress("localhost", 8444), 0);
+        HttpsServer server = HttpsServer.create(new InetSocketAddress("localhost", PORT), 0);
         server.setHttpsConfigurator(new HttpsConfigurator(serverCtx));
         server.createContext("/", ex -> { ex.sendResponseHeaders(200, -1); ex.close(); });
         server.start();
 
         SSLContext clientCtx = clientContext();
-        var uri = URI.create("https://localhost:8444/");
+        var uri = URI.create("https://localhost:" + PORT + "/");
         HttpClient longLived = HttpClient.newBuilder().sslContext(clientCtx).build();   // keeps its connection open
         System.out.println("long-lived connection, first request: serial " + serial(longLived.send(
                 HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.discarding())));
@@ -110,7 +120,7 @@ public class Rotation {
 ```
 
 ```bash
-KEYSTORE_PASSWORD=... java Rotation.java
+java Rotation.java
 ```
 
 ```

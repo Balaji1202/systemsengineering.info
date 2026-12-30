@@ -140,7 +140,32 @@ The column version read **14 times less data** and ran about four times faster. 
 
 ## The other side: point lookups
 
-Now the OLTP question. In Postgres, with the same 5 million orders in an `orders_big` table (510 MB) and an index on `customer_id`:
+Now the OLTP question. Put 5 million similar orders in Postgres, in the `lab` database from [data models](info:data-models), with an index on `customer_id`:
+
+```sql
+CREATE TABLE orders_big (
+    id           bigint PRIMARY KEY,
+    customer_id  int NOT NULL,
+    country      text NOT NULL,
+    amount_cents int NOT NULL,
+    created_at   timestamptz NOT NULL,
+    status       text NOT NULL,
+    address      text NOT NULL
+);
+INSERT INTO orders_big
+SELECT g,
+       (random() * 999999)::int,
+       (ARRAY['US','IN','DE','BR','JP','FR','GB','CA'])[1 + (random() * 7)::int],
+       500 + (random() * 20000)::int,
+       '2026-01-01'::timestamptz + g * interval '6 seconds',
+       (ARRAY['paid','shipped','refunded'])[1 + (random() * 2)::int],
+       '221B Baker Street, London NW1 6XE'
+FROM generate_series(1, 5000000) g;
+CREATE INDEX ON orders_big (customer_id);
+VACUUM ANALYZE orders_big;
+```
+
+The table and its indexes take about 670 MB. With `\timing` on, run an analytic query and a point lookup (a typical run; run each twice and take the second time, once the data is in memory):
 
 ```sql
 SELECT country, round(avg(amount_cents) / 100.0, 2) AS avg_order
@@ -150,10 +175,10 @@ SELECT id, amount_cents FROM orders_big
 WHERE customer_id = 4242;                    -- Time: 0.078 ms
 ```
 
-The analytic query has to read the whole table (Postgres used several parallel workers to do it). The point lookup follows the index to six rows and is done in well under a millisecond: no column store comes close to that, because fetching whole rows is exactly what they're bad at.
+The analytic query has to read the whole table (Postgres used several parallel workers to do it). The point lookup follows the index to a handful of rows (about five: 5 million orders over a million customers) and is done in well under a millisecond: no column store comes close to that, because fetching whole rows is exactly what they're bad at.
 
 ```smart header="With a real column engine"
-The source material for this chapter ran the same comparison with DuckDB reading a Parquet file (a compressed columnar format), on five million events, on a single small CPU core. The Parquet file was 61 MB against 195 MB of CSV. A `GROUP BY` took 35 ms in DuckDB against 660 ms in Postgres (about 19×), while fetching one user's rows took 9 ms in DuckDB against 0.08 ms with a Postgres index (about 100× slower). Absolute numbers depend on the machine; the ratios are the lesson.
+One run of the same comparison used DuckDB, a column engine, reading a Parquet file (a compressed columnar format), on five million events, on a single small CPU core. The Parquet file was 61 MB against 195 MB of CSV. A `GROUP BY` took 35 ms in DuckDB against 660 ms in Postgres (about 19×), while fetching one user's rows took 9 ms in DuckDB against 0.08 ms with a Postgres index (about 100× slower). Absolute numbers depend on the machine; the ratios are the lesson.
 ```
 
 ## The standard architecture

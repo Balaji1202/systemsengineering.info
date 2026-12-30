@@ -50,12 +50,13 @@ The replica starts from a copy of the primary's data, taken with `pg_basebackup`
 ```bash
 docker run -d --name pg-replica --network pgnet -p 127.0.0.1:5434:5432 --user postgres \
   -e PGPASSWORD="$REPL_PASSWORD" postgres:18 \
-  bash -c 'pg_basebackup -h pg-primary -U replicator -D "$PGDATA" -R -X stream -c fast && exec postgres'
+  bash -c '{ test -s "$PGDATA/PG_VERSION" || pg_basebackup -h pg-primary -U replicator -D "$PGDATA" -R -X stream -c fast; } && exec postgres'
 ```
 
 - `-R` writes the settings that make the copy start as a replica of `pg-primary`.
 - `-X stream` streams the WAL generated during the copy, so the copy is consistent.
 - `-c fast` asks the primary for an immediate checkpoint instead of waiting for the next scheduled one.
+- `test -s "$PGDATA/PG_VERSION" ||` skips the copy when the data folder already holds a database, so `docker stop pg-replica` and `docker start pg-replica` work later (without it, the restarted container fails with `directory ... exists but is not empty`).
 
 Check it from the primary:
 
@@ -87,8 +88,10 @@ public class StaleReads {
     public static void main(String[] args) throws Exception {
         String mode = args.length > 0 ? args[0] : "on";           // synchronous_commit for the writer
         String password = System.getenv("PGPASSWORD");
-        try (Connection primary = DriverManager.getConnection("jdbc:postgresql://localhost:5433/postgres", "postgres", password);
-             Connection replica = DriverManager.getConnection("jdbc:postgresql://localhost:5434/postgres", "postgres", password)) {
+        String primaryUrl = System.getenv().getOrDefault("PRIMARY_URL", "jdbc:postgresql://localhost:5433/postgres");
+        String replicaUrl = System.getenv().getOrDefault("REPLICA_URL", "jdbc:postgresql://localhost:5434/postgres");
+        try (Connection primary = DriverManager.getConnection(primaryUrl, "postgres", password);
+             Connection replica = DriverManager.getConnection(replicaUrl, "postgres", password)) {
 
             primary.createStatement().execute("CREATE TABLE IF NOT EXISTS profiles (id bigserial PRIMARY KEY, name text)");
             primary.createStatement().execute("SET synchronous_commit = " + mode);
@@ -117,7 +120,7 @@ public class StaleReads {
 ```
 
 ```bash
-java -cp postgresql-42.7.15.jar StaleReads.java on
+java -cp lib/postgresql-42.7.15.jar StaleReads.java on
 ```
 
 Two typical runs on a laptop, both containers on the same machine:
@@ -134,7 +137,7 @@ Now make the primary wait until the replica has replayed each commit. Tell the p
 ```bash
 docker exec pg-primary psql -U postgres \
   -c "ALTER SYSTEM SET synchronous_standby_names = '*'" -c "SELECT pg_reload_conf()"
-java -cp postgresql-42.7.15.jar StaleReads.java remote_apply
+java -cp lib/postgresql-42.7.15.jar StaleReads.java remote_apply
 ```
 
 ```

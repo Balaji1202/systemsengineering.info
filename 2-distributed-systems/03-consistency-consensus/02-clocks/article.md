@@ -151,7 +151,7 @@ To tell "B descends from A" apart from "A and B happened independently", a repli
 - Every entry of X is less than or equal to Y's: Y **descends from** X, so Y can safely replace X.
 - Some entries are bigger in X and others in Y: the versions are **concurrent**. Neither saw the other, and you have a real conflict to resolve (merge them, or keep both and ask), instead of guessing by timestamp.
 
-Dynamo-style stores use this idea. It's the honest alternative to last write wins: it tells you when you have a conflict instead of hiding it.
+Dynamo-style stores (the [leaderless replication](info:failover-split-brain#more-than-one-leader) design) use this idea. It's the honest alternative to last write wins: it tells you when you have a conflict instead of hiding it.
 
 ### Terms
 

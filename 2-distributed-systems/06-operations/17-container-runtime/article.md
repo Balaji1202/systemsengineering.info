@@ -77,6 +77,8 @@ cd /work
 
 ## The code
 
+Save this as `Mini.java` in the folder you started the lab from, so it appears in `/work`:
+
 ```java
 import java.io.FileOutputStream;
 import java.lang.foreign.Arena;
@@ -277,7 +279,14 @@ MEM_MB=50:  container exited with 137      (3 of 3 runs; memory.events shows oom
 
 This time the workload is the only process in the group, so it's the one killed: you've reproduced `docker run --memory=50m`.
 
-**CPU.** BusyBox's `time` measures a shell loop of a million iterations under different quotas. A typical run:
+**CPU.** BusyBox's `time` measures a shell loop of a million iterations under different quotas:
+
+```bash
+CPU_PCT=25 java --enable-native-access=ALL-UNNAMED -cp /tmp/out Mini run /tmp/rootfs \
+  /bin/sh -c 'time sh -c "i=0; while [ \$i -lt 1000000 ]; do i=\$((i+1)); done"'
+```
+
+`real` is the wall time and `user` the CPU time. A typical run, for no `CPU_PCT` and then 50, 25 and 10:
 
 | `CPU_PCT` | Wall time | CPU time | Slowdown |
 |---|---|---|---|
@@ -288,7 +297,7 @@ This time the workload is the only process in the group, so it's the one killed:
 
 The CPU time barely changes; the wall time grows as the quota shrinks. The loop is throttled, not slowed.
 
-**Processes.** With `PIDS_MAX=40`, a fork loop (`while ...; do sleep 5 & done`) stopped after 39 background processes with `/bin/sh: can't fork: Resource temporarily unavailable`: the shell plus 39 children is 40.
+**Processes.** With `PIDS_MAX=40`, a fork loop (`/bin/sh -c 'i=0; while [ $i -lt 100 ]; do sleep 5 & i=$((i+1)); done'`) stopped after 39 background processes with `/bin/sh: can't fork: Resource temporarily unavailable`: the shell plus 39 children is 40.
 
 But try a small limit, and the workload can't even start:
 

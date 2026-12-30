@@ -30,7 +30,7 @@ The watermark is saved too. After a restart the consumer must know which windows
 static void run(int crashAfter) throws Exception {
     try (Connection db = connect();
          var consumer = new KafkaConsumer<String, String>(Map.of(
-                 "bootstrap.servers", "localhost:9092",
+                 "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                  "enable.auto.commit", false,
                  "max.poll.records", 500,
                  "key.deserializer", StringDeserializer.class,

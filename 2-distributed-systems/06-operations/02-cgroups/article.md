@@ -22,8 +22,10 @@ All current Linux distributions use **cgroup v2**, a single tree where each dire
 You need a Linux shell where you may write to `/sys/fs/cgroup`. In a throwaway Docker container that means `--privileged`, which gives the container its own writable cgroup subtree:
 
 ```bash
-docker run --rm -it --privileged --name cgroup-lab eclipse-temurin:25-jdk bash
+docker run --rm -it --privileged --name cgroup-lab -v "$PWD":/lab eclipse-temurin:25-jdk bash
 ```
+
+As in the namespaces lab, `-v "$PWD":/lab` shares your current folder with the container, so Java files you save there with your editor show up in `/lab`.
 
 ```warn header="A lab, not a pattern"
 `--privileged` turns off almost every protection Docker applies. It's acceptable for a container you'll throw away in ten minutes on your own laptop, and for nothing else.
@@ -82,7 +84,7 @@ public class Hog {
 }
 ```
 
-Compile it with `javac -d . Hog.java`, then run it in the group with a heap that's allowed to grow far past the cgroup limit:
+Save it in the shared folder, go back there with `cd /lab`, and compile it with `javac -d . Hog.java`. Then run it in the group with a heap that's allowed to grow far past the cgroup limit:
 
 ```bash
 run java -Xmx1g Hog | tail -2; echo "exit status: ${PIPESTATUS[0]}"
@@ -155,7 +157,7 @@ public class Spin {
 }
 ```
 
-Run it with no limit, then with quotas of 50, 25 and 10 percent of one core (`echo "25000 100000" > /sys/fs/cgroup/orders/cpu.max` and so on). A typical run:
+Compile it the same way (`javac -d . Spin.java`) and run it with `run java Spin`: first with no limit, then with quotas of 50, 25 and 10 percent of one core (`echo "25000 100000" > /sys/fs/cgroup/orders/cpu.max` and so on). A typical run:
 
 | `cpu.max` | CPU time in 3 s of wall time |
 |---|---|
@@ -164,7 +166,7 @@ Run it with no limit, then with quotas of 50, 25 and 10 percent of one core (`ec
 | `25000 100000` | 0.76 s |
 | `10000 100000` | 0.31 s |
 
-The program wasn't slower per instruction. It ran at full speed for its slice of each period and was then **paused** until the next one. The group's statistics show it (after the 25 percent run):
+The program wasn't slower per instruction. It ran at full speed for its slice of each period and was then **paused** until the next one. The group's statistics show it. The counters add up over every run in the group; these are from a single 25 percent run, so if you ran the 50 percent one first, your numbers will be larger:
 
 ```bash
 grep -E '^(nr_periods|nr_throttled|throttled_usec)' /sys/fs/cgroup/orders/cpu.stat

@@ -80,12 +80,128 @@ Batching is the one to reach for when a join isn't possible: the related data li
 
 ## Measuring it, locally and "remotely"
 
-The test database has 2,000 customers and 20,000 orders (in Postgres 18, running in Docker on the same laptop as the code). The program (`NPlusOne.java`, the three methods above plus a loop) warms up, runs each version 40 times, and prints the median and a hash of the result list, so we know all three return the same rows:
+The test database has 2,000 customers and 20,000 orders, in Postgres 18 running in Docker on the same laptop as the code. Create it in the `se-postgres` container from [setup](info:setup); the rest of this chapter uses it too:
+
+```bash
+docker exec -it se-postgres psql -U postgres -c 'CREATE DATABASE perf'
+docker exec -it se-postgres psql -U postgres -d perf
+```
+
+```sql
+CREATE TABLE customers (
+    id   bigint PRIMARY KEY,
+    name text NOT NULL
+);
+CREATE TABLE orders (
+    id          bigint PRIMARY KEY,
+    customer_id bigint NOT NULL REFERENCES customers (id),
+    total_cents bigint NOT NULL,
+    created_at  timestamptz NOT NULL
+);
+CREATE INDEX orders_created_at_idx ON orders (created_at);
+
+INSERT INTO customers
+SELECT i, 'customer ' || i FROM generate_series(1, 2000) i;
+INSERT INTO orders
+SELECT i, 1 + (i * 7919) % 2000, 500 + (i * 104729) % 100000,
+       timestamptz '2026-01-01' + i * interval '1 minute'
+FROM generate_series(1, 20000) i;
+VACUUM ANALYZE customers, orders;
+```
+
+The whole program, `NPlusOne.java`: the three methods above, the `OrderRow` record they build, and a loop that warms up, runs each version 40 times, and prints the median and a hash of the result list, so we know all three return the same rows:
+
+```java
+import java.sql.*;
+import java.util.*;
+
+// Usage: java -cp "lib/*" NPlusOne.java
+public class NPlusOne {
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
+
+    record OrderRow(long id, long totalCents, String customer) {}
+
+    // 1 query for the orders, then 1 query per order for its customer
+    static List<OrderRow> nPlusOne(Connection conn) throws SQLException {
+        var rows = new ArrayList<OrderRow>();
+        try (var orders = conn.prepareStatement(
+                 "SELECT id, customer_id, total_cents FROM orders ORDER BY created_at DESC LIMIT 100");
+             var customer = conn.prepareStatement("SELECT name FROM customers WHERE id = ?")) {
+            var rs = orders.executeQuery();
+            while (rs.next()) {
+                customer.setLong(1, rs.getLong("customer_id"));
+                try (var c = customer.executeQuery()) {
+                    c.next();
+                    rows.add(new OrderRow(rs.getLong("id"), rs.getLong("total_cents"), c.getString(1)));
+                }
+            }
+        }
+        return rows;
+    }
+
+    // 1 query that joins
+    static List<OrderRow> join(Connection conn) throws SQLException {
+        var rows = new ArrayList<OrderRow>();
+        try (var st = conn.prepareStatement("""
+                SELECT o.id, o.total_cents, c.name
+                FROM orders o JOIN customers c ON c.id = o.customer_id
+                ORDER BY o.created_at DESC LIMIT 100""")) {
+            var rs = st.executeQuery();
+            while (rs.next()) rows.add(new OrderRow(rs.getLong(1), rs.getLong(2), rs.getString(3)));
+        }
+        return rows;
+    }
+
+    // 2 queries: the orders, then all their customers at once
+    static List<OrderRow> batched(Connection conn) throws SQLException {
+        record O(long id, long customerId, long totalCents) {}
+        var orders = new ArrayList<O>();
+        try (var st = conn.prepareStatement(
+                "SELECT id, customer_id, total_cents FROM orders ORDER BY created_at DESC LIMIT 100")) {
+            var rs = st.executeQuery();
+            while (rs.next()) orders.add(new O(rs.getLong(1), rs.getLong(2), rs.getLong(3)));
+        }
+        var names = new HashMap<Long, String>();
+        Long[] ids = orders.stream().map(O::customerId).distinct().toArray(Long[]::new);
+        try (var st = conn.prepareStatement("SELECT id, name FROM customers WHERE id = ANY(?)")) {
+            st.setArray(1, conn.createArrayOf("bigint", ids));
+            var rs = st.executeQuery();
+            while (rs.next()) names.put(rs.getLong(1), rs.getString(2));
+        }
+        return orders.stream().map(o -> new OrderRow(o.id(), o.totalCents(), names.get(o.customerId()))).toList();
+    }
+
+    interface Version { List<OrderRow> run(Connection conn) throws SQLException; }
+
+    public static void main(String[] args) throws SQLException {
+        var versions = new LinkedHashMap<String, Version>();
+        versions.put("N+1 loop", NPlusOne::nPlusOne);
+        versions.put("JOIN", NPlusOne::join);
+        versions.put("two queries (ANY)", NPlusOne::batched);
+        try (var conn = DriverManager.getConnection(URL, "postgres", System.getenv("PGPASSWORD"))) {
+            for (var v : versions.entrySet()) {
+                for (int i = 0; i < 10; i++) v.getValue().run(conn);              // warm up
+                double[] millis = new double[40];
+                int hash = 0;
+                for (int i = 0; i < millis.length; i++) {
+                    long t0 = System.nanoTime();
+                    hash = v.getValue().run(conn).hashCode();
+                    millis[i] = (System.nanoTime() - t0) / 1e6;
+                }
+                Arrays.sort(millis);
+                System.out.printf("%-18s median %7.1f ms   (result hash %d)%n", v.getKey(), millis[millis.length / 2], hash);
+            }
+        }
+    }
+}
+```
+
+With the PostgreSQL driver in `lib`, as in [SQL from Java](info:sql-from-java), run `java -cp "lib/*" NPlusOne.java`. A typical run (the hash is the same as here only if your data is; what matters is that all three lines show the same one):
 
 ```
-N+1 loop           median     4.9 ms   (result hash -343578023)
-JOIN               median     0.1 ms   (result hash -343578023)
-two queries (ANY)  median     0.2 ms   (result hash -343578023)
+N+1 loop           median     4.9 ms   (result hash 1228283487)
+JOIN               median     0.1 ms   (result hash 1228283487)
+two queries (ANY)  median     0.2 ms   (result hash 1228283487)
 ```
 
 Five milliseconds for the N+1 version. On a laptop, nobody would notice.
@@ -135,11 +251,11 @@ public class DelayProxy {
 ```
 
 ```bash
-java DelayProxy.java 56011 localhost 55432 1     # +1 ms per round trip
-java DelayProxy.java 56015 localhost 55432 5     # +5 ms per round trip
+java DelayProxy.java 56011 localhost 5432 1 &     # +1 ms per round trip
+java DelayProxy.java 56015 localhost 5432 5 &     # +5 ms per round trip
 ```
 
-The same program, pointed at the proxies:
+The same program, pointed at the proxies with `DB_URL=jdbc:postgresql://localhost:56011/perf` and `DB_URL=jdbc:postgresql://localhost:56015/perf`:
 
 ```
                     local      +1 ms      +5 ms

@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class OutboxDemo {
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
     static final String TOPIC = "order-events-" + System.currentTimeMillis();
     static final ObjectMapper JSON = new ObjectMapper();
     static final AtomicBoolean running = new AtomicBoolean(true);
@@ -70,7 +70,7 @@ public class OutboxDemo {
         while (running.get()) {
             try (Connection db = connect();
                  var producer = new KafkaProducer<String, String>(Map.of(
-                         "bootstrap.servers", "localhost:9092",
+                         "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                          "acks", "all",
                          "enable.idempotence", false,         // so the duplicates below are ours to handle
                          "key.serializer", StringSerializer.class,
@@ -120,7 +120,7 @@ public class OutboxDemo {
         while (running.get()) {
             try (Connection db = connect();
                  var consumer = new KafkaConsumer<String, String>(Map.of(
-                         "bootstrap.servers", "localhost:9092",
+                         "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                          "group.id", "customer-totals",
                          "group.protocol", "consumer",
                          "auto.offset.reset", "earliest",
@@ -196,7 +196,7 @@ public class OutboxDemo {
 
     public static void main(String[] args) throws Exception {
         buggyCommit = args.length > 0 && args[0].equals("buggy");
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 3, (short) 1))).all().get();
         }
         try (Connection db = connect()) {

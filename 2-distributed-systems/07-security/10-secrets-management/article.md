@@ -120,7 +120,10 @@ public class Secrets {
 }
 ```
 
+Put a lab password in a file, the way a platform mounts a secret, and point the program at it:
+
 ```bash
+echo 'a-long-lab-password-1' > db_password
 DB_PASSWORD_FILE=$PWD/db_password java Secrets.java
 ```
 
@@ -148,6 +151,7 @@ For a Postgres password, use two login roles that share one group role holding t
 
 ```sql
 -- once: jobs_api holds the grants; the login roles inherit them
+CREATE ROLE jobs_api NOLOGIN;      -- skip if it exists from the IAM deep dive
 CREATE ROLE jobs_api_blue  LOGIN PASSWORD '...' IN ROLE jobs_api;
 
 -- rotation day
@@ -158,10 +162,11 @@ SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname LIKE 'jobs_api_%' ORDER 
 ```
 
 ```
-     rolname     | rolcanlogin 
------------------+-------------
- jobs_api_blue   | f
- jobs_api_green  | t
+    rolname     | rolcanlogin 
+----------------+-------------
+ jobs_api_blue  | f
+ jobs_api_green | t
+(2 rows)
 ```
 
 During the rollout both roles can log in, so old and new instances both work. Next time, rotate `blue` back in with a fresh password. (Passwords appear as `'...'` here; in practice the rotation job generates them and writes them straight to the secrets manager.)

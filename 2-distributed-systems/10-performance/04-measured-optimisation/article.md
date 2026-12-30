@@ -109,6 +109,14 @@ public class Bench {
 }
 ```
 
+It calls `Search.handle` directly, so compile it next to `Search` from the JFR article and run it once per variant:
+
+```bash
+javac -d out -cp out Bench.java
+java -Xmx1g -cp out Bench ""
+java -Xmx1g -cp out Bench "compile,match"
+```
+
 Medians of three launches with a 1 GB heap:
 
 | Fixes on (cumulative) | Time per call | Allocated per call |

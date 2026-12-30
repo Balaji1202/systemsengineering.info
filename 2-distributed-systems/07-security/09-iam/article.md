@@ -141,7 +141,7 @@ Keep policies in version control as infrastructure as code ([Terraform](info:ter
 
 ## The same idea in Postgres
 
-Your database has IAM too: roles and grants. The jobs API needs to insert and read jobs; the worker needs to read jobs and update their status. Neither needs to delete or drop anything. Give them separate roles:
+Your database has IAM too: roles and grants. The jobs API needs to insert and read jobs; the worker needs to read jobs and update their status. Neither needs to delete or drop anything. Give them separate roles. Run this as `postgres` in the `security` database from [authentication and authorization](info:authn-authz) (`docker exec -it se-postgres psql -U postgres -d security`):
 
 ```sql
 CREATE TABLE jobs (id bigserial PRIMARY KEY, tenant text NOT NULL, payload jsonb, status text DEFAULT 'queued');

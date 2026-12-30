@@ -96,11 +96,12 @@ public class SseServer {
     static final AtomicLong nextRun = new AtomicLong(1);
 
     public static void main(String[] args) throws Exception {
-        var server = HttpServer.create(new InetSocketAddress(8080), 100);
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+        var server = HttpServer.create(new InetSocketAddress(port), 100);
         server.createContext("/runs", SseServer::route);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
-        System.out.println("listening on 8080");
+        System.out.println("listening on " + port);
     }
 
     static void route(HttpExchange exchange) throws IOException {
@@ -250,12 +251,13 @@ import java.util.TreeSet;
 
 public class SseClient {
     static final HttpClient client = HttpClient.newHttpClient();
+    static final String BASE = "http://localhost:" + System.getenv().getOrDefault("PORT", "8080");
 
     public static void main(String[] args) throws Exception {
         int dropAfter = Integer.parseInt(args[0]);
         boolean resume = args.length < 2 || !args[1].equals("no-resume");
 
-        var start = HttpRequest.newBuilder(URI.create("http://localhost:8080/runs"))
+        var start = HttpRequest.newBuilder(URI.create(BASE + "/runs"))
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         String body = client.send(start, HttpResponse.BodyHandlers.ofString()).body();
         String run = body.replaceAll(".*\"run\":\"([^\"]+)\".*", "$1");
@@ -274,7 +276,7 @@ public class SseClient {
 
     // Reads events until "done" or until `limit` events arrived; returns the last id seen.
     static long read(String run, long lastEventId, int limit, List<Long> received) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://localhost:8080/runs/" + run + "/events"));
+        var builder = HttpRequest.newBuilder(URI.create(BASE + "/runs/" + run + "/events"));
         if (lastEventId > 0) builder.header("Last-Event-ID", Long.toString(lastEventId));
         var response = client.send(builder.build(), HttpResponse.BodyHandlers.ofLines());
 

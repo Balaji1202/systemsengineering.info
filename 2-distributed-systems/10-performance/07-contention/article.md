@@ -103,33 +103,94 @@ The pattern is **copy-on-write**: the writer builds a complete new object and pu
 
 ## Do less while holding the lock
 
-Most real contention isn't a counter; it's a lock around a section that does real work. This recorder counts events by key, and each event first costs some CPU (20 SHA-256 hashes, standing in for parsing and validation). Three designs:
+Most real contention isn't a counter; it's a lock around a section that does real work. This recorder counts events by key, and each event first costs some CPU (20 SHA-256 hashes, standing in for parsing and validation). Three designs, in a program that runs one of them on N threads for a few seconds and checks that no event was lost:
 
 ```java
-static class Wide implements Sink {                          // the work happens inside the lock
-    private final Map<Integer, Long> counts = new HashMap<>();
-    public synchronized void record(int key, byte[] payload) throws Exception {
-        int bucket = Math.floorMod(key + work(payload), KEYS);
-        counts.merge(bucket, 1L, Long::sum);
-    }
-}
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.LongAdder;
 
-static class Narrow implements Sink {                        // work first, lock only around the update
-    private final Map<Integer, Long> counts = new HashMap<>();
-    public void record(int key, byte[] payload) throws Exception {
-        int bucket = Math.floorMod(key + work(payload), KEYS);
-        synchronized (this) { counts.merge(bucket, 1L, Long::sum); }
-    }
-}
+// Events per second for three ways of sharing a map of counts.
+// Usage: java -cp out Recorder wide|narrow|concurrent <threads> <seconds>
+public class Recorder {
+    static final int KEYS = 1_000;
 
-static class Concurrent implements Sink {                    // no explicit lock at all
-    private final ConcurrentHashMap<Integer, LongAdder> counts = new ConcurrentHashMap<>();
-    public void record(int key, byte[] payload) throws Exception {
-        int bucket = Math.floorMod(key + work(payload), KEYS);
-        counts.computeIfAbsent(bucket, k -> new LongAdder()).increment();
+    interface Sink {
+        void record(int key, byte[] payload) throws Exception;
+        long total();
+    }
+
+    // Some CPU per event, standing in for parsing and validation: 20 SHA-256 hashes.
+    static int work(byte[] payload) throws Exception {
+        var md = MessageDigest.getInstance("SHA-256");
+        byte[] h = payload;
+        for (int i = 0; i < 20; i++) h = md.digest(h);
+        return h[0];
+    }
+
+    static class Wide implements Sink {                          // the work happens inside the lock
+        private final Map<Integer, Long> counts = new HashMap<>();
+        public synchronized void record(int key, byte[] payload) throws Exception {
+            int bucket = Math.floorMod(key + work(payload), KEYS);
+            counts.merge(bucket, 1L, Long::sum);
+        }
+        public synchronized long total() { return counts.values().stream().mapToLong(Long::longValue).sum(); }
+    }
+
+    static class Narrow implements Sink {                        // work first, lock only around the update
+        private final Map<Integer, Long> counts = new HashMap<>();
+        public void record(int key, byte[] payload) throws Exception {
+            int bucket = Math.floorMod(key + work(payload), KEYS);
+            synchronized (this) { counts.merge(bucket, 1L, Long::sum); }
+        }
+        public synchronized long total() { return counts.values().stream().mapToLong(Long::longValue).sum(); }
+    }
+
+    static class Concurrent implements Sink {                    // no explicit lock at all
+        private final ConcurrentHashMap<Integer, LongAdder> counts = new ConcurrentHashMap<>();
+        public void record(int key, byte[] payload) throws Exception {
+            int bucket = Math.floorMod(key + work(payload), KEYS);
+            counts.computeIfAbsent(bucket, k -> new LongAdder()).increment();
+        }
+        public long total() { return counts.values().stream().mapToLong(LongAdder::sum).sum(); }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Sink sink = switch (args[0]) {
+            case "wide" -> new Wide();
+            case "narrow" -> new Narrow();
+            default -> new Concurrent();
+        };
+        int threads = Integer.parseInt(args[1]);
+        long end = System.nanoTime() + Long.parseLong(args[2]) * 1_000_000_000L;
+        var sent = new LongAdder();
+        var start = new CountDownLatch(1);
+        var futures = new ArrayList<Future<?>>();
+        try (var pool = Executors.newFixedThreadPool(threads)) {
+            for (int t = 0; t < threads; t++) {
+                futures.add(pool.submit(() -> {
+                    start.await();                               // all threads start together
+                    var rnd = ThreadLocalRandom.current();
+                    byte[] payload = new byte[64];
+                    while (System.nanoTime() < end) {
+                        rnd.nextBytes(payload);
+                        sink.record(rnd.nextInt(KEYS), payload);
+                        sent.increment();
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+        }
+        for (var f : futures) f.get();                           // rethrows any failure
+        System.out.printf("%s, %d threads: %.2fM events/s, every event recorded: %b%n", args[0], threads,
+            sent.sum() / Double.parseDouble(args[2]) / 1e6, sink.total() == sent.sum());
     }
 }
 ```
+
+Compile it with `javac -d out Recorder.java` and run each design with 1, 2, 4, and 8 threads, for example `java -cp out Recorder narrow 4 3`.
 
 Events per second, two runs of 3 seconds each (every run recorded every event):
 

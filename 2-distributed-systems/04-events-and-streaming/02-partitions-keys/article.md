@@ -37,7 +37,7 @@ user3 -> 5 of 6, 11 of 12
 
 Keep the right-hand column in mind; we'll need it at the end.
 
-If there's **no key**, the producer spreads records across partitions itself. It doesn't alternate record by record: it fills a batch for one partition, then moves on to another (the "sticky" partitioner), because full batches are cheaper to send. That's why all 1,000 keyless records in [The log abstraction](info:log-abstraction) landed in partition 1: a small burst fits in a few batches for one partition.
+If there's **no key**, the producer spreads records across partitions itself. It doesn't alternate record by record: it fills a batch for one partition, then moves on to another (the "sticky" partitioner), because full batches are cheaper to send. That's why all 1,000 keyless records in [The log abstraction](info:log-abstraction) landed in a single partition: a small burst fits in a few batches for one partition.
 
 ![Keys hashed to partitions](partitions-keys-hashing.svg)
 
@@ -57,7 +57,7 @@ import java.time.Duration;
 import java.util.*;
 
 public class KeyOrder {
-    static final String BOOTSTRAP = "localhost:9092";
+    static final String BOOTSTRAP = System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092");
 
     public static void main(String[] args) throws Exception {
         String topic = "user-events-" + System.currentTimeMillis();
@@ -139,11 +139,11 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Skew {
     public static void main(String[] args) throws Exception {
         String topic = "feed-events-" + System.currentTimeMillis();
-        var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"));
+        var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")));
         admin.createTopics(List.of(new NewTopic(topic, 6, (short) 1))).all().get();
 
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             var random = ThreadLocalRandom.current();

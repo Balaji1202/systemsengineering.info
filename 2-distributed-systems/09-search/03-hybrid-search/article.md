@@ -31,6 +31,7 @@ A document that is 14th in one list and 8th in the other beats the top result of
 We'll use the `items` table from [Vector indexes](info:vector-indexes) and give each row some text. The words are random, picked from a small support-ticket vocabulary like the `tickets` table in [Full-text search](info:full-text-search), so they have nothing to do with the vectors. That's unrealistic, and we'll see the effect:
 
 ```sql
+SET maintenance_work_mem = '512MB';   -- adding the stored column below rebuilds the HNSW index
 ALTER TABLE items ADD COLUMN body text;
 
 UPDATE items SET body = array_to_string(ARRAY(
@@ -50,7 +51,7 @@ CREATE INDEX items_search_idx ON items USING gin (search);
 VACUUM ANALYZE items;
 ```
 
-The `UPDATE` rewrites every row, and the HNSW index is maintained along the way, so this takes a while. Now the search, for tenant 7. Each retriever is a CTE that numbers its top 40 rows; a `FULL OUTER JOIN` keeps documents found by either; the final `ORDER BY` applies the formula. In psql, `\gset` stores the query vector in a variable:
+The `UPDATE` rewrites every row, and the HNSW index is maintained along the way, so this takes a while (about a minute in a typical run). Adding the stored `search` column rewrites the table again and rebuilds every index on it; without the larger `maintenance_work_mem`, Postgres prints the `hnsw graph no longer fits` notice from [Vector indexes](info:vector-indexes) and the rebuild is slower. Now the search, for tenant 7. Each retriever is a CTE that numbers its top 40 rows; a `FULL OUTER JOIN` keeps documents found by either; the final `ORDER BY` applies the formula. In psql, `\gset` stores the query vector in a variable:
 
 ```sql
 SET hnsw.ef_search = 100;
@@ -96,7 +97,7 @@ LIMIT 10;
 (10 rows)
 ```
 
-The two lists share no documents, so RRF simply interleaves them: keyword 1, semantic 1, keyword 2, semantic 2. That's what happens when the retrievers disagree completely, as ours must, since the text and the vectors are independent. On real data, where a document's words and its embedding describe the same thing, the documents that appear in both lists rise to the top as in the table above.
+The words are random, so your ids and the counts below will differ from these; the pattern won't. The two lists share no documents, so RRF simply interleaves them: keyword 1, semantic 1, keyword 2, semantic 2. That's what happens when the retrievers disagree completely, as ours must, since the text and the vectors are independent. On real data, where a document's words and its embedding describe the same thing, the documents that appear in both lists rise to the top as in the table above.
 
 ## Ties make results unstable
 
@@ -123,7 +124,7 @@ The top 40 cuts through the 61 rows tied at 0.5. Without a tie-breaker, which of
 
 ## Where the time goes
 
-`EXPLAIN ANALYZE` shows both retrievers inside one plan. Lines about buffers are removed and the 384-number vector is shortened to `[...]`:
+`EXPLAIN ANALYZE` shows both retrievers inside one plan. If you still have the partial index `items_t7_hnsw` from [Vector indexes](info:vector-indexes), drop it first (`DROP INDEX items_t7_hnsw;`); with it, the semantic side uses that index and takes about 2 ms, which is the fix at work. Lines about buffers are removed and the 384-number vector is shortened to `[...]`:
 
 ```
  Limit (actual time=49.621..49.624 rows=10.00 loops=1)
@@ -269,7 +270,7 @@ If the keyword query filters by tenant and permissions and the semantic query on
 
 ## Hybrid is not automatically better
 
-It is tempting to assume that two retrievers beat one. The source material for this chapter measured it on a small evaluation: 40 questions over 703 passages of the Python reference documentation, one small open embedding model, and an untuned keyword search (`ts_rank_cd` over an OR of stemmed words). Recall@5 is the share of questions whose right passage appeared in the top 5:
+It is tempting to assume that two retrievers beat one. Here is one small evaluation, as an illustration rather than a benchmark (measure on your own data): 40 questions over 703 passages of the Python reference documentation, one small open embedding model, and an untuned keyword search (`ts_rank_cd` over an OR of stemmed words). Recall@5 is the share of questions whose right passage appeared in the top 5:
 
 | Chunk size | Keyword | Vector | Hybrid (RRF) |
 |---|---|---|---|

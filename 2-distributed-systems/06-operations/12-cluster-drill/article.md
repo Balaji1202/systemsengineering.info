@@ -43,7 +43,9 @@ The method matters as much as the commands:
 
 ## The ten breaks
 
-Run each break, observe, diagnose, then restore with `kubectl apply -f orders.yaml` (and `kubectl rollout status deployment/orders`) before the next one. Breaks that only change a running object are undone by re-applying the file; that's the golden rule from the Kubernetes article working for you.
+Run each break, observe, diagnose, then restore with `kubectl apply -f orders.yaml` (and `kubectl rollout status deployment/orders`) before the next one. Breaks that change a setting the file already has are undone by re-applying the file; that's the golden rule from the Kubernetes article working for you.
+
+There's one catch. `kubectl apply` only removes fields that an earlier `apply` of the file set. Breaks 5, 8 and 10 *add* a field the file never mentions (an `env` list, a liveness probe, a disk limit), so re-applying leaves it in place. After those three, run `kubectl rollout undo deployment/orders`, which puts back the previous pod template, then apply the file as usual.
 
 **1. An image that doesn't exist.**
 
@@ -168,4 +170,4 @@ In a real incident, `kubectl edit` and `kubectl patch` are tempting because they
 - Pull errors, crash loops, OOM kills, pending pods, missing objects, failing probes and label mismatches each have a distinct symptom and a distinct place where the cause shows.
 - With readiness and `maxUnavailable: 0`, bad rollouts stall harmlessly, but only for failures that show before a pod is ready, and only for changes that go through the pod template.
 - Logs tell you what the process said; Events tell you what Kubernetes did.
-- Fix through the files in version control; re-applying them undoes drift.
+- Fix through the files in version control; re-applying them undoes drift in the fields they set. Fields added by hand need a `rollout undo` or a delete and re-create.

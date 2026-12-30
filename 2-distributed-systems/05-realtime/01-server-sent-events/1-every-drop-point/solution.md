@@ -2,7 +2,7 @@ First move run creation out of `main` in `SseClient`:
 
 ```java
 static String startRun() throws Exception {
-    var start = HttpRequest.newBuilder(URI.create("http://localhost:8080/runs"))
+    var start = HttpRequest.newBuilder(URI.create(BASE + "/runs"))
             .POST(HttpRequest.BodyPublishers.noBody()).build();
     String body = client.send(start, HttpResponse.BodyHandlers.ofString()).body();
     return body.replaceAll(".*\"run\":\"([^\"]+)\".*", "$1");

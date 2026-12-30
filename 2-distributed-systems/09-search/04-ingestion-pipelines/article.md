@@ -224,7 +224,7 @@ The `main` method runs four scenarios against the same corpus: a first run, a se
 
 ## What one edit costs
 
-With paragraph chunks:
+The three Java blocks above, one after another, are the whole `Ingest.java`. Create the two tables first, then run it with paragraph chunks:
 
 ```bash
 java -cp "lib/*" Ingest.java
@@ -252,13 +252,36 @@ after a small edit: skipped 0, updated 30, deleted 0, embedding calls 210
 after a deletion:   skipped 29, updated 0, deleted 1, embedding calls 0
 ```
 
-Windows make fewer, bigger chunks, so the first run is cheaper. But four words added at the start shifted every window boundary in every document, every chunk got a new hash, and all 210 were re-embedded: 100%. The source material for this chapter saw the same thing on real documents: one sentence added to each of 29 long documents meant re-embedding 611 of 610 fixed-window chunks (one extra chunk appeared) against 40 of 617 paragraph chunks.
+Windows make fewer, bigger chunks, so the first run is cheaper. But four words added at the start shifted every window boundary in every document, every chunk got a new hash, and all 210 were re-embedded: 100%. The same thing happens on real documents; in one small experiment, one sentence added to each of 29 long documents meant re-embedding every fixed-window chunk (all 611; there had been 610, and the edit added one), but only 40 of 617 paragraph chunks.
 
 Chunk boundaries that follow the document's structure (headings, paragraphs, list items) are stable under edits. For a corpus edited every day, that's the difference between re-embedding a few percent and re-embedding everything, which is both the bill and the load on the index.
 
 ## Two pipelines at once
 
-A scheduled job takes longer than usual, the next run starts, and now two copies are replacing the same document. I reproduced the core of it with two psql sessions on a small table with the same primary key as `chunks`. Session A deletes and inserts the document's chunks and waits before committing; session B does the same in the meantime:
+A scheduled job takes longer than usual, the next run starts, and now two copies are replacing the same document. You can reproduce the core of it with two psql sessions on a small table with the same primary key as `chunks`:
+
+```sql
+CREATE TABLE race (doc_id text, ord int, body text, PRIMARY KEY (doc_id, ord));
+INSERT INTO race VALUES ('doc-1', 0, 'old');
+```
+
+Session A replaces the document's chunks and doesn't commit yet:
+
+```sql
+BEGIN;
+DELETE FROM race WHERE doc_id = 'doc-1';
+INSERT INTO race VALUES ('doc-1', 0, 'from A');
+```
+
+Session B does the same in a second terminal. Its `DELETE` hangs, waiting for A. Commit A, and B continues:
+
+```sql
+BEGIN;
+DELETE FROM race WHERE doc_id = 'doc-1';
+INSERT INTO race VALUES ('doc-1', 0, 'from B');
+```
+
+Session B prints this; type `ROLLBACK` to end its failed transaction:
 
 ```
 BEGIN

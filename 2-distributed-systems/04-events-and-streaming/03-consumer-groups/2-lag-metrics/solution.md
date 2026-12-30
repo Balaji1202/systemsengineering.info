@@ -11,9 +11,10 @@ import java.util.Map;
 public class LagExporter {
     public static void main(String[] args) throws Exception {
         String group = args[0];
-        var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"));
+        var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")));
 
-        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 9400), 0);
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "9400"));
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/metrics", exchange -> {
             var body = new StringBuilder("# TYPE kafka_consumer_lag gauge\n");
             try {
@@ -34,7 +35,7 @@ public class LagExporter {
             try (var out = exchange.getResponseBody()) { out.write(bytes); }
         });
         server.start();
-        System.out.println("serving http://127.0.0.1:9400/metrics");
+        System.out.println("serving http://127.0.0.1:" + port + "/metrics");
     }
 }
 ```

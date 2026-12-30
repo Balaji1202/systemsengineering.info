@@ -23,14 +23,17 @@ Every process belongs to exactly one namespace of each kind. Most processes on a
 
 ## A Linux shell to experiment in
 
-Namespaces are a Linux feature, so you need a Linux machine. If you're on a Mac or Windows, Docker Desktop already runs a small Linux virtual machine, and a throwaway container is the easiest way in:
+Namespaces are a Linux feature, so you need a Linux machine. If you're on a Mac or Windows, Docker Desktop already runs a small Linux virtual machine, and a throwaway container is the easiest way in. Make an empty folder on your own machine, `cd` into it, and run:
 
 ```bash
 docker run --rm -it --name ns-lab --hostname lab \
   --cap-add SYS_ADMIN --cap-add NET_ADMIN \
   --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+  -v "$PWD":/lab -w /lab \
   eclipse-temurin:25-jdk bash
 ```
+
+The `-v "$PWD":/lab` flag shares that folder with the container as `/lab`, and `-w /lab` starts the shell there. The image has no text editor, so you'll write Java files in the folder with your usual editor, and they appear inside the lab at once.
 
 Inside it, install two small tools:
 
@@ -66,7 +69,7 @@ Two flags deserve a word:
 - `--fork` makes `unshare` start the command as a child. A process can't move itself into a new PID namespace; only its children are born there. Container runtimes face the same rule, as you'll see in [Build a tiny container runtime](info:container-runtime).
 - `--mount-proc` mounts a fresh `/proc`. Tools like `ps` read the process list from `/proc`, and without a fresh one they'd still read the host's.
 
-Java sees the same view. Save this as `WhoAmI.java`:
+Java sees the same view. Save this as `WhoAmI.java` in the shared folder:
 
 ```java
 import java.nio.file.Files;

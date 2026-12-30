@@ -15,9 +15,10 @@ if (origin != null && !ALLOWED_ORIGINS.contains(origin)) {
 (with `import java.util.Set;`). Test it:
 
 ```bash
-H="-H Connection:Upgrade -H Upgrade:websocket -H Sec-WebSocket-Version:13 -H Sec-WebSocket-Key:dGhlIHNhbXBsZSBub25jZQ=="
-curl -si --max-time 2 $H -H "Origin: http://evil.example" localhost:9100/stream | head -1
-curl -si --max-time 2 $H -H "Origin: http://localhost:8000" localhost:9100/stream | head -4
+curl -si --max-time 2 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: http://evil.example" localhost:9100/stream | head -1
+curl -si --max-time 2 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: http://localhost:8000" localhost:9100/stream | head -4
 ```
 
 ```

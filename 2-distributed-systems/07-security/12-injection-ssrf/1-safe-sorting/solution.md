@@ -33,7 +33,7 @@ public class SortedOrders {
     }
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:5432/shop";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/security");
         try (Connection db = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             try (Statement st = db.createStatement()) {
                 st.execute("DROP TABLE IF EXISTS orders");

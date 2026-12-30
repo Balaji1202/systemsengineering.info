@@ -199,7 +199,7 @@ import java.util.Map;
 public class FirstProducer {
     public static void main(String[] args) throws Exception {
         Map<String, Object> config = Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class);
 
@@ -229,7 +229,9 @@ partition 1, offset 2
 sent 1000 records
 ```
 
-`send` returns a `Future` immediately; the record is buffered and sent in a batch with others. Only `future.get()` tells you the broker has it. Your partition number may differ: these records have no key, so the producer picks a partition itself. (The `-D` flag quiets the client's logging; the rest of the chapter assumes it.)
+`send` returns a `Future` immediately; the record is buffered and sent in a batch with others. Only `future.get()` tells you the broker has it. Your partition number may differ: these records have no key, so the producer picks a partition itself. The commands below use partition 1; put your number in its place. (The `-D` flag quiets the client's logging; the rest of the chapter assumes it.)
+
+The broker address comes from the `BOOTSTRAP_SERVERS` environment variable, with `localhost:9092` as the default, the same way `DB_URL` works in [SQL from Java](info:sql-from-java). Every program in this chapter reads it like that, so if your Kafka listens elsewhere, set the variable once.
 
 ## Look at the files
 
@@ -267,7 +269,7 @@ baseOffset: 3 lastOffset: 719 count: 717 baseSequence: 3 lastSequence: 719 produ
 | offset: 4 CreateTime: 1798603918094 keySize: -1 valueSize: 13 sequence: 4 payload: OrderPlaced 4
 ```
 
-Records are stored in **batches**. The first three were sent one at a time, because we waited on each future; after that the producer filled a 16 KB batch with 717 records and sent it in one request. Each record has an offset, a timestamp, and key and value sizes (`keySize: -1` means no key). Each batch also carries a **producerId** and **sequence numbers**; the broker uses them to drop duplicates when a producer retries, as [Idempotent producers and transactions](info:idempotent-producers) shows.
+Records are stored in **batches**. The first three were sent one at a time, because we waited on each future; after that the producer filled a 16 KB batch with 717 records and sent it in one request. (Batch sizes depend on timing, so your counts will differ.) Each record has an offset, a timestamp, and key and value sizes (`keySize: -1` means no key). Each batch also carries a **producerId** and **sequence numbers**; the broker uses them to drop duplicates when a producer retries, as [Idempotent producers and transactions](info:idempotent-producers) shows.
 
 If this reminds you of [Storage engines](info:storage-engines), it should: immutable segments written sequentially, plus a sparse index to find things fast.
 

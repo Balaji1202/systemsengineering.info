@@ -28,6 +28,8 @@ public class ClockInApply {
 }
 ```
 
+A typical run (the numbers differ every time):
+
 ```
 node 0: {order:7=102661762784250}
 node 1: {order:7=102661763219583}

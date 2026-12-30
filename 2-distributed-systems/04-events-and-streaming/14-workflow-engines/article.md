@@ -34,7 +34,7 @@ import java.time.Instant;
 import java.util.function.Supplier;
 
 public class TinyWorkflow {
-    static final String URL = "jdbc:postgresql://localhost:5432/events";
+    static final String URL = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/events");
 
     static class Suspend extends RuntimeException {}       // "come back later": not a failure
     static class Crash extends RuntimeException {}

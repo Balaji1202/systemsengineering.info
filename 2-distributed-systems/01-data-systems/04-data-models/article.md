@@ -14,7 +14,7 @@ Postgres's `jsonb` type lets you use the document model inside a relational data
 
 ## The same blog, modeled twice
 
-Create a scratch database (`CREATE DATABASE lab;` in `psql`) and load a blog with 1,000 authors, 100,000 posts, and 500,000 comments, first as normalized tables:
+Create a scratch database (`CREATE DATABASE lab;` in `psql`), connect to it with `\c lab`, and turn on `\timing` so `psql` prints how long each statement takes. Then load a blog with 1,000 authors, 100,000 posts, and 500,000 comments, first as normalized tables:
 
 ```sql
 CREATE TABLE authors (id int PRIMARY KEY, name text NOT NULL);
@@ -126,6 +126,8 @@ SET doc = jsonb_set(d.doc, '{comments}', (
 WHERE d.doc @> '{"comments": [{"author": {"id": 7}}]}';
 ```
 
+A typical run (commenters are picked at random, so your second count will differ a little):
+
 ```
 UPDATE 100
 Time: 26.333 ms
@@ -133,7 +135,7 @@ UPDATE 474
 Time: 50.246 ms
 ```
 
-Rewriting 574 documents took over 500 times as long as updating one row, and the code is harder to get right. Forget one place the name was copied (say, a "recent comments" widget document), and the data is silently inconsistent.
+Rewriting about 570 documents took over 500 times as long as updating one row, and the code is harder to get right. Forget one place the name was copied (say, a "recent comments" widget document), and the data is silently inconsistent.
 
 This is the price of **denormalization**: you bought read speed and paid with write cost and the risk of stale copies.
 
@@ -170,7 +172,7 @@ Document stores let you add a field without a migration. The cost moves elsewher
 ## Summary
 
 - The relational model stores each fact once and joins at read time; the document model stores related data together for locality.
-- On the same Postgres, reading a blog post as one document touched 3 pages instead of 20; renaming an author took one row update relationally and 574 document rewrites as documents.
+- On the same Postgres, reading a blog post as one document touched 3 pages instead of 20; renaming an author took one row update relationally and about 570 document rewrites as documents.
 - Denormalization trades write cost and consistency risk for read speed. Copies drift.
 - Decide per piece of data by how it's read, how it's written, and how many relationships it has. Often the answer is a normalized source of truth plus rebuildable read models.
 - "Schemaless" moves the schema into application code; it doesn't remove it.

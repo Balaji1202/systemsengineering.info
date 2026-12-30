@@ -38,7 +38,7 @@ public class CommitOrder {
 
     static KafkaConsumer<String, String> newConsumer(String group) {
         var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", group,
                 "auto.offset.reset", "earliest",
                 "enable.auto.commit", false,                       // we decide when to commit
@@ -77,11 +77,11 @@ public class CommitOrder {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1))).all().get();
         }
         try (var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class))) {
             for (int i = 0; i < 1000; i++) producer.send(new ProducerRecord<>(TOPIC, String.valueOf(i)));
@@ -122,7 +122,7 @@ Pick the technique that fits the effect. The first three use Postgres; create a 
 docker exec se-postgres createdb -U postgres events
 ```
 
-The Java examples connect to `jdbc:postgresql://localhost:5432/events` as `postgres`, read the password from the `PGPASSWORD` environment variable, and need the JDBC driver on the classpath:
+The Java examples connect to `jdbc:postgresql://localhost:5432/events` as `postgres` (or to the `DB_URL` environment variable, if you set it, as in Part 1), read the password from the `PGPASSWORD` environment variable, and need the JDBC driver on the classpath:
 
 ```xml
 <dependency>

@@ -5,7 +5,7 @@ The index is never used. Its operator class, `vector_l2_ops`, supports the Eucli
    ->  Sort (actual time=1.157..1.157 rows=10.00 loops=1)
          Sort Key: ((docs.embedding <=> (InitPlan 1).col1))
          Sort Method: top-N heapsort  Memory: 25kB
-         ->  Seq Scan on docs (actual time=0.033..1.013 rows=4946.00 loops=1)
+         ->  Seq Scan on docs (actual time=0.033..1.013 rows=5030.00 loops=1)
  Execution Time: 1.172 ms
 ```
 
@@ -14,7 +14,7 @@ At 5,000 rows that takes about a millisecond, so nobody notices. At a few millio
 With the matching operator, the same index is used:
 
 ```sql
-EXPLAIN ANALYZE SELECT id FROM docs ORDER BY embedding <-> $1 LIMIT 10;
+EXPLAIN ANALYZE SELECT id FROM docs ORDER BY embedding <-> (SELECT embedding FROM queries WHERE id = 1) LIMIT 10;
 ```
 
 ```

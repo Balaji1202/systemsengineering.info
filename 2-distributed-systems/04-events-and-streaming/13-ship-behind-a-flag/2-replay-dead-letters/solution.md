@@ -26,11 +26,11 @@ public class DeadLetters {
     }
 
     public static void main(String[] args) throws Exception {
-        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", "localhost:9092"))) {
+        try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092")))) {
             admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1), new NewTopic(DLQ, 1, (short) 1))).all().get();
         }
         var producer = new KafkaProducer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "key.serializer", StringSerializer.class,
                 "value.serializer", StringSerializer.class));
         producer.send(new ProducerRecord<>(TOPIC, "4821", "12900"));
@@ -39,7 +39,7 @@ public class DeadLetters {
         producer.flush();
 
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", "invoicing",
                 "auto.offset.reset", "earliest",
                 "enable.auto.commit", false,
@@ -98,14 +98,14 @@ public class ReplayDeadLetters {
         UnaryOperator<String> repair = value -> value.replace(",", "");
 
         try (var consumer = new KafkaConsumer<String, String>(Map.of(
-                "bootstrap.servers", "localhost:9092",
+                "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                 "group.id", "dlq-replayer",
                 "auto.offset.reset", "earliest",
                 "enable.auto.commit", false,
                 "key.deserializer", StringDeserializer.class,
                 "value.deserializer", StringDeserializer.class));
              var producer = new KafkaProducer<String, String>(Map.of(
-                     "bootstrap.servers", "localhost:9092",
+                     "bootstrap.servers", System.getenv().getOrDefault("BOOTSTRAP_SERVERS", "localhost:9092"),
                      "key.serializer", StringSerializer.class,
                      "value.serializer", StringSerializer.class))) {
             consumer.subscribe(List.of(dlq));
@@ -147,6 +147,8 @@ docker exec se-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server
 ```
 4822	12900
 ```
+
+After four seconds with nothing new, `--timeout-ms` stops the console consumer, which prints an `ERROR ... TimeoutException` line on its way out. That's how the option ends it, not a problem.
 
 **Same key**, so the replayed record lands in the same partition as the rest of order 4822's events, and a consumer that keeps per-order state sees them in one place.
 

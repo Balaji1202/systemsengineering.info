@@ -52,6 +52,8 @@ Each `AppendEntries` carries:
 
 ## The follower's side
 
+This is the full `onAppendEntries`. It replaces the short placeholder from [leader election](info:leader-election), whose first lines it repeats.
+
 ```java
     void onAppendEntries(int from, AppendEntries a) {
         if (a.term() < currentTerm) {                                    // a stale leader: reject
@@ -261,6 +263,157 @@ truncate on every message: follower's last index 11 -> 3 (commitIndex 11)
 ```
 
 With `Bugs.TRUNCATE_ON_EVERY_APPEND`, one old message deleted eight committed entries; the follower's commit index now points past the end of its log. Networks do duplicate and reorder messages, so this bug isn't theoretical.
+
+### The whole program
+
+Here is `ReplicationTests.java` with all five experiments and the two helpers, `commands` and `identical`, used above. Run it with `java -cp out ReplicationTests` once the node is complete, after [Raft safety](info:raft-safety):
+
+```java
+import java.util.List;
+
+public class ReplicationTests {
+    public static void main(String[] args) {
+        writesAndCatchUp();
+        partitionedLeader();
+        conflictRepair();
+        repairSpeed(false);
+        repairSpeed(true);
+        staleDuplicate(false);
+        staleDuplicate(true);
+    }
+
+    static List<String> commands(Node node) {
+        return ((CommandList) node.stateMachine).commands;
+    }
+
+    static boolean identical(Cluster c) {
+        for (Node node : c.nodes) if (!commands(node).equals(commands(c.nodes[0]))) return false;
+        return true;
+    }
+
+    static void writesAndCatchUp() {
+        Cluster c = new Cluster(5, 1);
+        c.waitForLeader(3000);
+        long start = c.sim.now();
+        int ok = 0;
+        for (int i = 0; i < 200; i++) if (c.submitAndWait("set k" + i + " v" + i, 1000).outcome() == Cluster.Outcome.OK) ok++;
+        long took = c.sim.now() - start;
+        c.sim.runFor(100);
+        System.out.println(ok + "/200 acknowledged in " + took + " simulated ms; logs identical: " + identical(c)
+                + " (" + commands(c.nodes[0]).size() + " commands)");
+
+        Node old = c.leader();
+        old.crash();
+        c.waitForLeader(3000);
+        ok = 0;
+        for (int i = 200; i < 300; i++) if (c.submitAndWait("set k" + i + " v" + i, 1000).outcome() == Cluster.Outcome.OK) ok++;
+        System.out.println("leader " + old.id + " crashed; " + ok + "/100 acknowledged by node " + c.leader().id);
+        long restarted = c.sim.now();
+        old.restart();
+        c.sim.runUntil(() -> old.lastApplied == c.leader().lastApplied, 2000);
+        System.out.println("old leader caught up in " + (c.sim.now() - restarted) + " ms; logs identical: "
+                + identical(c) + " (" + commands(old).size() + " commands)");
+    }
+
+    static String terms(Node node) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i < node.log.size(); i++) sb.append(node.log.get(i).term());
+        return sb.toString();
+    }
+
+    static void conflictRepair() {
+        Cluster c = new Cluster(3, 2);
+        c.waitForLeader(3000);
+        for (int i = 0; i < 3; i++) c.submitAndWait("a" + i, 1000);
+        Node old = c.leader();
+        int other1 = (old.id + 1) % 3, other2 = (old.id + 2) % 3;
+        c.net.partition(new int[]{old.id}, new int[]{other1, other2});
+        old.propose("x1");
+        old.propose("x2");                                  // the old leader can't commit these
+        c.waitForLeader(3000);
+        c.sim.runUntil(() -> c.leader() != null && c.leader() != old, 3000);
+        for (int i = 0; i < 3; i++) c.submitAndWait("b" + i, 1000);
+        Node leader = c.leader();
+        System.out.println("before heal: leader " + leader.id + " terms " + terms(leader)
+                + ", old leader " + old.id + " terms " + terms(old));
+        c.net.heal();
+        c.sim.runFor(200);
+        System.out.println("after heal:  leader " + leader.id + " terms " + terms(leader)
+                + ", old leader " + old.id + " terms " + terms(old));
+    }
+
+    static void repairSpeed(boolean slow) {
+        Bugs.SLOW_REPAIR = slow;
+        Cluster c = new Cluster(5, 3);
+        c.waitForLeader(3000);
+        Node lagging = c.nodes[(c.leader().id + 1) % 5];
+        lagging.crash();
+        for (int i = 0; i < 500; i++) c.submitAndWait("w" + i, 1000);
+        c.leader().crash();                                 // force a leader change
+        c.waitForLeader(3000);
+        c.sim.runFor(100);
+        Node leader = c.leader();
+        lagging.restart();
+        int gap = leader.lastIndex() - lagging.lastIndex();
+        long start = c.sim.now(), sent = c.net.sent;
+        c.sim.runUntil(() -> lagging.lastIndex() == leader.lastIndex(), 10_000);
+        System.out.println((slow ? "conflict hint OFF: " : "conflict hint ON:  ") + "repaired a gap of "
+                + gap + " entries in " + (c.sim.now() - start) + " ms, "
+                + (c.net.sent - sent) + " messages");
+        Bugs.reset();
+    }
+
+    static void staleDuplicate(boolean bug) {
+        Bugs.TRUNCATE_ON_EVERY_APPEND = bug;
+        Cluster c = new Cluster(5, 4);
+        c.waitForLeader(3000);
+        for (int i = 0; i < 10; i++) c.submitAndWait("w" + i, 1000);
+        c.sim.runFor(100);
+        Node leader = c.leader();
+        Node follower = c.nodes[(leader.id + 1) % 5];
+        // An old AppendEntries from this same leader, carrying only the first 3 entries, arrives late.
+        AppendEntries old = new AppendEntries(leader.currentTerm, leader.id, 0, 0,
+                List.copyOf(leader.log.subList(1, 4)), 0);
+        int before = follower.lastIndex();
+        follower.receive(leader.id, old);
+        System.out.println((bug ? "truncate on every message: " : "truncate only on conflict:  ")
+                + "follower's last index " + before + " -> " + follower.lastIndex()
+                + " (commitIndex " + follower.commitIndex + ")");
+        Bugs.reset();
+    }
+
+    static void partitionedLeader() {
+        Cluster c = new Cluster(5, 4);
+        c.waitForLeader(3000);
+        for (int i = 0; i < 20; i++) c.submitAndWait("w" + i, 1000);
+        Node old = c.leader();
+        int buddy = (old.id + 1) % 5;
+        int[] majority = new int[3];
+        for (int i = 0, k = 0; i < 5; i++) if (i != old.id && i != buddy) majority[k++] = i;
+        c.net.partition(new int[]{old.id, buddy}, majority);
+        System.out.println("partition: old leader " + old.id + " + node " + buddy + " cut off from "
+                + java.util.Arrays.toString(majority));
+        int index = old.propose("lost-write");
+        int term = old.currentTerm;
+        c.sim.runFor(1200);
+        System.out.println("  write to the old leader: in its log " + (old.log.size() > index)
+                + ", committed after 1.2 s " + (old.status(index, term) == 1));
+        Node next = c.leader();
+        int ok = 0;
+        for (int i = 0; i < 20; i++) if (c.submitAndWait("m" + i, 1000).outcome() == Cluster.Outcome.OK) ok++;
+        System.out.println("  majority elected node " + next.id + " (term " + next.currentTerm + "), committed "
+                + ok + "/20 writes");
+        c.net.heal();
+        c.sim.runFor(1000);
+        List<String> mine = ((CommandList) old.stateMachine).commands;
+        boolean identical = true;
+        for (Node node : c.nodes) identical &= ((CommandList) node.stateMachine).commands.equals(mine);
+        System.out.println("  healed: old leader is " + old.role + " in term " + old.currentTerm
+                + "; lost-write survived " + mine.contains("lost-write") + "; replicas identical " + identical
+                + " (" + mine.size() + " commands)");
+    }
+}
+```
 
 ## What goes wrong
 

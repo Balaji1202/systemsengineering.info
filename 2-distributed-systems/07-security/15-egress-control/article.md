@@ -109,7 +109,7 @@ public class EgressProxy {
 }
 ```
 
-Start it with `java EgressProxy.java` and send requests through it with `curl -x`:
+Start it with `java EgressProxy.java`, and in a second terminal send requests through it with `curl -x`:
 
 ```bash
 curl -x http://127.0.0.1:3128 -sS -o /dev/null -w '%{http_code}\n' https://api.osv.dev/v1/vulns/GHSA-jfh8-c2jp-5v3q

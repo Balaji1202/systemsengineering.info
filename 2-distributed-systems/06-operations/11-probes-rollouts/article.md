@@ -135,7 +135,7 @@ public class OrdersApi {
 }
 ```
 
-You can watch the sequence without a cluster. Package it with a Dockerfile like the one in [Build once, promote everywhere](info:build-once-promote) (exec-form `ENTRYPOINT`, so the JVM is PID 1 and receives the signal), run it with a short drain, start a slow request, and send `SIGTERM` half a second later:
+You can watch the sequence without a cluster. Save it as `src/OrdersApi.java` and package it with the same Dockerfile as in [Build once, promote everywhere](info:build-once-promote) (exec-form `ENTRYPOINT`, so the JVM is PID 1 and receives the signal), run it with a short drain, start a slow request, and send `SIGTERM` half a second later:
 
 ```bash
 docker build -t orders-probe .
@@ -156,7 +156,7 @@ slow request: 200
 after close: 000
 ```
 
-During the drain, readiness says 503 ("send me nothing new") while liveness still says 200 ("don't kill me"), and the process still answers. The slow request started before the signal and finished normally. After the listener closed, new connections are refused (`000`: no HTTP response). The container's log:
+During the drain, readiness says 503 ("send me nothing new") while liveness still says 200 ("don't kill me"), and the process still answers. The slow request started before the signal and finished normally. After the listener closed, new connections are refused (`000`: no HTTP response). The container's log (`docker logs orders`):
 
 ```
 04:33:54 listening on :8080
@@ -165,7 +165,7 @@ During the drain, readiness says 503 ("send me nothing new") while liveness stil
 04:33:59 stopped cleanly
 ```
 
-`server.stop(20)` waited two seconds for the slow request, then the process exited. `docker inspect` reports exit code 143 (128 + 15, "terminated by `SIGTERM`"), which is the normal result of a JVM shutting down on that signal.
+`server.stop(20)` waited for the slow request to finish (about a second and a half here), then the process exited. `docker inspect orders --format '{{.State.ExitCode}}'` reports exit code 143 (128 + 15, "terminated by `SIGTERM`"), which is the normal result of a JVM shutting down on that signal. Remove the stopped container with `docker rm orders`.
 
 ```warn header="The signal has to reach the JVM"
 None of this runs if the JVM never receives `SIGTERM`. A shell-form `ENTRYPOINT java ...` makes `sh` PID 1, and `sh` doesn't forward the signal; after the grace period the JVM is killed mid-request. Use the exec form, `ENTRYPOINT ["java", ...]`, as [Containerize the service](info:containerize) explains. [Namespaces](info:namespaces) covered why PID 1 is special.

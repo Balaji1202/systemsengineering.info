@@ -185,7 +185,7 @@ Every row is a test case.
 
 ## Alternatives
 
-- **Two-phase commit** gives real atomicity across databases, but a participant that's prepared and loses its coordinator blocks, holding locks, until the coordinator returns. It's rarely available across services you don't control, such as a payment provider.
+- **Two-phase commit** (2PC): a coordinator first asks every database to *prepare*, which means promising it can commit and holding its locks, and only when all have said yes tells them all to commit. It gives real atomicity across databases, but a participant that's prepared and loses its coordinator blocks, holding locks, until the coordinator returns. It's rarely available across services you don't control, such as a payment provider.
 - **Avoid the need.** If two steps always change together, perhaps they belong in one service and one database, where a plain transaction does the job.
 - **Reconciliation.** A periodic job compares the systems and repairs differences. Many businesses run on this, and even with sagas it's a good safety net.
 

@@ -46,6 +46,8 @@ A small profile service with two endpoints, using the `pg-primary` (port 5433) a
 </dependency>
 ```
 
+HikariCP logs through SLF4J, so for single-file runs your `lib` folder also needs the `slf4j-api` and `slf4j-simple` jars, as in [the ledger](info:ledger). Without them the service stops at startup with `NoClassDefFoundError: org/slf4j/LoggerFactory`.
+
 ```java
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -233,9 +235,9 @@ Two typical runs on a laptop:
 227 of 1000 reads were stale; 1000 served by the replica; read p50 0.53 ms, p99 2.27 ms
 ```
 
-Fewer stale reads than the 97% in the replication article, because each request now makes an HTTP round trip that gives the replica time to catch up. Still, one save in five or six shows the user their old name. Always measure the bug before fixing it: it gives you a baseline, and proves the test can detect the problem at all.
+Fewer stale reads than the 97% in the replication article, because each request now makes an HTTP round trip that gives the replica time to catch up. Still, one save in five or six shows the user their old name. How many you get depends on how quickly your machine turns a request around: on a faster one, a run had 752 of 1000 stale. Always measure the bug before fixing it: it gives you a baseline, and proves the test can detect the problem at all.
 
-Now with LSN tracking:
+Now with LSN tracking. Stop the first service (`kill %1`) so the port is free, then:
 
 ```bash
 java -cp 'lib/*' ProfileService.java lsn &
@@ -247,7 +249,7 @@ java ProfileCheck.java
 0 of 1000 reads were stale; 1000 served by the replica; read p50 0.96 ms, p99 6.01 ms
 ```
 
-No stale reads, and **every read still went to the replica**: the extra check and the occasional few milliseconds of waiting cost a fraction of a millisecond at the median. That's the advantage over "read from the primary after a write": the primary carries no extra load.
+No stale reads, and **every read still went to the replica**: the extra check and the occasional few milliseconds of waiting cost a fraction of a millisecond at the median. (On the faster machine, where most reads arrived before the replica had caught up, the median rose to about 3 ms instead: most reads waited one 2 ms poll. That's still far below a trip to a primary in another region.) That's the advantage over "read from the primary after a write": the primary carries no extra load.
 
 ## Break it on purpose
 

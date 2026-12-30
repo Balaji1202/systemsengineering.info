@@ -25,7 +25,7 @@ Most teams use rolling updates by default, add canaries for services where a bad
 
 ## Rolling update arithmetic
 
-A rolling update is governed by two numbers. In Kubernetes they're called:
+A rolling update is governed by two numbers. Kubernetes calls each running copy of a service a **pod** ([Kubernetes](info:kubernetes) explains pods properly), and calls the two numbers:
 
 - **`maxSurge`**: how many pods above the desired count may exist during the rollout (extra capacity).
 - **`maxUnavailable`**: how many pods below the desired count may be not ready (lost capacity).

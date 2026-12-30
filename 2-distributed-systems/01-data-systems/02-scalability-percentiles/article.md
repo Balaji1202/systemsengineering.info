@@ -1,6 +1,6 @@
 # Scalability and percentiles
 
-Core Web Vitals report the **75th percentile** of real users, not the average, because the average hides the people having a bad time. Backend performance has the same idea, in a sharper form. A page that calls many backend services is as slow as its **slowest** call, so a delay that's rare in each service becomes common for users.
+Google's Core Web Vitals, which grade how fast websites feel to real visitors, report the **75th percentile** of visits, not the average, because the average hides the people having a bad time. Backend performance has the same idea, in a sharper form. A page that calls many backend services is as slow as its **slowest** call, so a delay that's rare in each service becomes common for users.
 
 This article is about describing load and performance with numbers you can reason about: load parameters, percentiles, and the tail that fan-out creates.
 

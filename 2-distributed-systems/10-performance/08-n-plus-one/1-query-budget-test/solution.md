@@ -34,7 +34,7 @@ public class QueryCount {
     }
 
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:55432/w11";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
         try (var conn = counting(DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD")))) {
             for (String name : new String[] {"nPlusOne", "join", "batched"}) {
                 QUERIES.set(0);
@@ -49,7 +49,7 @@ public class QueryCount {
 }
 ```
 
-Compile it together with `NPlusOne.java` and run it:
+Compile it together with `NPlusOne.java` and run it (`javac -cp "lib/*" -d out NPlusOne.java QueryCount.java`, then `java -cp "out:lib/*" QueryCount`):
 
 ```
 nPlusOne  101 queries FAIL: budget is 3

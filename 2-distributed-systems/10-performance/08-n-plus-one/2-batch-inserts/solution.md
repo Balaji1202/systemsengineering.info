@@ -3,7 +3,7 @@ import java.sql.*;
 
 public class BatchInsert {
     public static void main(String[] args) throws Exception {
-        String url = "jdbc:postgresql://localhost:" + args[0] + "/w11";
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/perf");
         try (var conn = DriverManager.getConnection(url, "postgres", System.getenv("PGPASSWORD"))) {
             conn.setAutoCommit(false);
             for (int round = 0; round < 2; round++) {          // round 0 is a warm-up
@@ -51,7 +51,7 @@ public class BatchInsert {
 }
 ```
 
-Typical runs on a laptop, directly and through the proxy:
+Typical runs on a laptop, directly and through the proxy (`DB_URL=jdbc:postgresql://localhost:56011/perf`):
 
 ```
                          local      +1 ms

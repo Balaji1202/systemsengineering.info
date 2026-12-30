@@ -12,7 +12,7 @@ After "Sign in with Google" you show the user's name and avatar. Where did they 
 
 ## Two tokens, two audiences
 
-In the [PKCE walkthrough](info:oauth-pkce), Keycloak returned both an access token and an ID token. Decode their payloads (the middle part, base64url) and put the interesting claims side by side:
+In the [PKCE walkthrough](info:oauth-pkce), Keycloak returned both an access token and an ID token. Decode both payloads with `jwt_payload` from that walkthrough and put the interesting claims side by side:
 
 ```
 access_token                                    id_token
@@ -21,12 +21,12 @@ access_token                                    id_token
 "sub": "44412f68-a985-4102-87ab-b7fa0b050669"   "sub": "44412f68-a985-4102-87ab-b7fa0b050669"
 "typ": "Bearer"                                 "typ": "ID"
 "azp": "spa"                                    "azp": "spa"
-"scope": "openid email orders:read profile"     "nonce": "dVMMqhnUMMw40ISgsSXgvA"
+"scope": "openid profile email orders:read"     "nonce": "dVMMqhnUMMw40ISgsSXgvA"
 "exp": 1798604336                               "at_hash": "yfsWZtGTbPzSghBmSyCK2g"
                                                 "exp": 1798604336
 ```
 
-(The `orders-api` audience is there because the `orders:read` scope in that realm has an audience mapper attached; without one, Keycloak's access tokens name only its own `account` service.)
+(The `orders-api` audience is there because the walkthrough attached an audience mapper to the `orders:read` scope; without one, Keycloak's access tokens name only its own `account` service.)
 
 Same issuer, same user, but different **audiences**, and that's the whole difference:
 
@@ -62,7 +62,7 @@ Before trusting an ID token, check:
 
 If you received the ID token directly from the token endpoint over TLS, as our walkthrough did, the TLS connection already authenticates the provider, which is one reason the code flow is safer than flows that pass ID tokens through the browser. Verify anyway; it costs microseconds.
 
-Use a maintained library rather than hand-written parsing. Here's the check with **Nimbus JOSE + JWT**, the library [JWT validation](info:jwt-validation) uses in depth:
+Use a maintained library rather than hand-written parsing. Here's the check with **Nimbus JOSE + JWT**, the library [JWT validation](info:jwt-validation) uses in depth. For a single-file program, put its jar (`nimbus-jose-jwt-10.11.1.jar` from Maven Central) in `lib` next to the PostgreSQL driver; in a Maven project, add the dependency:
 
 ```xml
 <dependency>
@@ -85,7 +85,7 @@ import java.net.URI;
 import java.util.Set;
 
 public class IdTokenCheck {
-    static final String ISSUER = "http://localhost:8180/realms/lab";
+    static final String ISSUER = System.getenv().getOrDefault("ISSUER", "http://localhost:8180/realms/lab");
     static final String CLIENT_ID = "spa";
 
     // returns the user key, or throws if the ID token must not be trusted
@@ -116,7 +116,13 @@ public class IdTokenCheck {
 }
 ```
 
-Run it three times after a fresh login: with the ID token and the nonce from that login, with the ID token and a different nonce, and with the *access token* pretending to be an ID token:
+Log in again with `PkceLogin` (tokens expire after five minutes). Copy the `id_token` and `access_token` values from its output, and the `nonce=...` value from the authorization URL it printed, into shell variables `ID_TOKEN`, `ACCESS_TOKEN` and `NONCE`. Then run the check three times: with the ID token and the nonce from that login, with the ID token and a different nonce, and with the *access token* pretending to be an ID token:
+
+```bash
+java -cp 'lib/*' IdTokenCheck.java "$ID_TOKEN" "$NONCE"
+java -cp 'lib/*' IdTokenCheck.java "$ID_TOKEN" some-other-nonce
+java -cp 'lib/*' IdTokenCheck.java "$ACCESS_TOKEN" "$NONCE"
+```
 
 ```
 user key: http://localhost:8180/realms/lab | 44412f68-a985-4102-87ab-b7fa0b050669

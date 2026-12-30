@@ -52,7 +52,10 @@ keytool -genkeypair -alias me -dname "CN=intruder" -keyalg EC -groupname secp256
 keytool -importcert -noprompt -alias ca -file ca.pem -keystore trust.p12 -storepass "$P"
 ```
 
+Save it as `make-certs.sh` in an empty directory, make it executable, and run it there:
+
 ```bash
+chmod +x make-certs.sh
 export KEYSTORE_PASSWORD=pick-a-lab-password
 ./make-certs.sh
 ```
@@ -102,12 +105,13 @@ import java.util.Set;
 public class MtlsServer {
     static final char[] PW = System.getenv("KEYSTORE_PASSWORD").toCharArray();
     static final Set<String> MAY_DELETE = Set.of("billing-service");
+    static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8443"));
 
     public static void main(String[] args) throws Exception {
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(keyManagers("server.p12"), trustManagers("trust.p12"), null);
 
-        HttpsServer server = HttpsServer.create(new InetSocketAddress("localhost", 8443), 0);
+        HttpsServer server = HttpsServer.create(new InetSocketAddress("localhost", PORT), 0);
         server.setHttpsConfigurator(new HttpsConfigurator(ctx) {
             @Override
             public void configure(HttpsParameters params) {
@@ -131,7 +135,7 @@ public class MtlsServer {
             ex.close();
         });
         server.start();
-        System.out.println("listening on https://localhost:8443");
+        System.out.println("listening on https://localhost:" + PORT);
     }
 
     static String commonName(Principal p) {
@@ -225,7 +229,7 @@ expired.p12        REFUSED: IOException: HTTP/1.1 header parser received no byte
 
 Only the caller with a valid certificate from the trusted CA got in, and the handler learned its name from the certificate.
 
-The client's errors are vague. In TLS 1.3 the client finishes its side of the handshake before the server has judged the certificate, so the rejection often arrives as a closed connection. The real reasons are on the **server**. Start it with `-Djavax.net.debug=ssl:handshake` (very verbose; turn it off afterwards) and search for `Fatal`:
+The client's errors are vague, and they change from run to run: each refused caller shows either `header parser received no bytes` or a `Received fatal alert`. In TLS 1.3 the client finishes its side of the handshake before the server has judged the certificate, so the rejection often arrives as a closed connection, and which one the client notices first is a race. The real reasons are on the **server**. Start it with `-Djavax.net.debug=ssl:handshake` (very verbose; turn it off afterwards) and search for `Fatal`:
 
 ```
 none:          Fatal (CERTIFICATE_REQUIRED): Empty client certificate chain
@@ -252,7 +256,7 @@ Peer certificate: CN=localhost
 Verification: OK
 ```
 
-(Output trimmed.) `billing.pem` now holds an unencrypted private key: delete it when you're done.
+(Output trimmed. `curl` prints `hello billing-service` for the first command; the second fails with exit code 56, a closed connection.) `billing.pem` now holds an unencrypted private key: delete it when you're done.
 
 ## Hostname verification: the other half
 

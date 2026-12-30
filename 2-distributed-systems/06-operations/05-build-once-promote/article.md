@@ -34,7 +34,7 @@ There are two kinds of value, and the difference matters:
 - **Identity**: which code this is. The commit SHA, the build time. It's the same everywhere, so it's fine, even desirable, to bake it into the image.
 - **Configuration**: how this copy should behave here. It differs per environment, so it must not be in the image.
 
-Here's a minimal service that keeps them apart. It reads its version from the image and its configuration from the environment, and refuses to start without required configuration:
+Here's a minimal service that keeps them apart. It reads its version from the image and its configuration from the environment, and refuses to start without required configuration. Save it as `src/OrdersApi.java` in a new project folder:
 
 ```java
 import com.sun.net.httpserver.HttpServer;
@@ -74,7 +74,7 @@ public class OrdersApi {
 }
 ```
 
-The Dockerfile receives the commit SHA as a build argument and records it twice: as an environment variable the code reads, and as a standard OCI label that tools can read without running the image:
+The `Dockerfile`, in the project folder next to `src/`, receives the commit SHA as a build argument and records it twice: as an environment variable the code reads, and as a standard OCI label that tools can read without running the image:
 
 ```dockerfile
 FROM eclipse-temurin:25-jdk AS build
@@ -113,7 +113,7 @@ curl -s localhost:8082/version
 {"service":"orders","version":"3f9a1c2","env":"production","db":"db.prod.internal"}
 ```
 
-Same version, different configuration. And both containers really run the same bytes:
+Same version, different configuration. And both containers really run the same bytes (the long ID is the image's digest, so yours will differ):
 
 ```bash
 docker inspect orders-staging orders-prod --format '{{.Name}} {{.Image}}'
@@ -124,7 +124,7 @@ docker inspect orders-staging orders-prod --format '{{.Name}} {{.Image}}'
 /orders-prod sha256:8a622f2cce1c55dc3cf54455b78ba7d574d3f1748531523d89e9b0f9971e1a10
 ```
 
-Without configuration, it stops immediately with a clear message, instead of limping along with a default that points at the wrong database:
+Stop them with `docker stop orders-staging orders-prod` (`--rm` removes them). Without configuration, the service stops immediately with a clear message, instead of limping along with a default that points at the wrong database:
 
 ```bash
 docker run --rm orders:3f9a1c2; echo "exit $?"

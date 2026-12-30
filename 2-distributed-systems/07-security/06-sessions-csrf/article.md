@@ -73,13 +73,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SessionServer {
     record Session(String user, String csrf, Instant created, Instant lastSeen) {}
 
-    static final String ORIGIN = "http://localhost:8080";
+    static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+    static final String ORIGIN = "http://localhost:" + PORT;
     static final Duration IDLE = Duration.ofMinutes(30), ABSOLUTE = Duration.ofHours(8);
     static final Map<String, Session> sessions = new ConcurrentHashMap<>();   // Redis in production
     static final SecureRandom RANDOM = new SecureRandom();
 
     public static void main(String[] args) throws IOException {
-        HttpServer s = HttpServer.create(new InetSocketAddress("localhost", 8080), 0);
+        HttpServer s = HttpServer.create(new InetSocketAddress("localhost", PORT), 0);
         s.createContext("/login", SessionServer::login);
         s.createContext("/transfer", SessionServer::transfer);
         s.createContext("/logout", SessionServer::logout);
@@ -162,18 +163,29 @@ public class SessionServer {
 }
 ```
 
-Run it with `java SessionServer.java` and play the attacker with `curl`. Log in and keep the cookie and the CSRF token:
+Run it with `java SessionServer.java` (set `PORT` if 8080 is taken, and use that port below) and play the attacker with `curl` in a second terminal. Log in; `-D` saves the response headers to a file, so you can see the cookie:
 
 ```bash
-curl -s -D headers.txt -X POST localhost:8080/login
+curl -s -D headers.txt -X POST localhost:8080/login; echo; cat headers.txt
 ```
 
 ```
-Set-cookie: __Host-sid=voko2yYXk6J5b_7_g3I2KzeaDXTok-4qG3EW9ATPqTw; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800
-csrf=...
+csrf=QmUtgviwUfyD89-NYKHOlnFG-OeuRTfAKJ3v_WIw9IY
+HTTP/1.1 200 OK
+Date: Wed, 30 Dec 2026 09:13:34 GMT
+Content-length: 48
+Set-cookie: __Host-sid=nWDysRYFVTf54vtpnIIN5_vPCMblUFlDB2vc5mGGOKE; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800
 ```
 
-Then six requests, with `SID` and `CSRF` set from those values:
+Copy the two values into shell variables, and make `curl` print each status code after the body:
+
+```bash
+SID=nWDysRYFVTf54vtpnIIN5_vPCMblUFlDB2vc5mGGOKE      # yours, from Set-cookie
+CSRF=QmUtgviwUfyD89-NYKHOlnFG-OeuRTfAKJ3v_WIw9IY     # yours, from the body
+alias curl="curl -s -w ' [%{http_code}]\n'"
+```
+
+Then six requests:
 
 ```bash
 curl -X POST localhost:8080/transfer                                              # 1. no session
@@ -187,12 +199,12 @@ curl -X POST -H "Cookie: __Host-sid=$SID" -H "X-CSRF-Token: $CSRF" localhost:808
 ```
 
 ```
-1  log in first [401]
-2  missing or wrong CSRF token [403]
-3  cross-site request refused [403]
-4  transferred 100 for alice [200]
-5  bye [200]
-6  log in first [401]
+log in first [401]
+missing or wrong CSRF token [403]
+cross-site request refused [403]
+transferred 100 for alice [200]
+bye [200]
+log in first [401]
 ```
 
 Request 2 is what a forged form post looks like if the cookie gets through: it has the cookie but can't know the token. Request 3 is refused before the token is even checked. Request 6 is the important one for logout: the attacker kept a copy of the cookie, and it's worthless because the **server** forgot the session. Clearing the cookie in the browser alone would have left that copy valid.

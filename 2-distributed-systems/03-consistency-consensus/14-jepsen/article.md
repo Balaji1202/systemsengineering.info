@@ -98,7 +98,6 @@ The test runs three clients against one key, `x`, in the [key-value store](info:
         c.waitForLeader(3000);
         List<Linearizability.Op> history = new ArrayList<>();
         long[] clock = {0};
-        int[] staleExample = {0};
         for (int k = 0; k < 3; k++) {
             int client = k;
             int[] count = {0};
@@ -160,6 +159,90 @@ reads from followers:         60 ops (0 unknown) -> linearizable: false
 - **Follower reads** aren't linearizable. The checker found no order explaining the history: some read returned an older value after a newer write had been acknowledged. That's the stale read from [the key-value store](info:raft-kv-store), now proven by a tool that knows nothing about Raft.
 
 That last point is where the approach gets its strength. The checker only looks at what clients observed. It doesn't trust the implementation's own description of itself, which is exactly the position you're in when you evaluate someone else's database.
+
+### The whole program
+
+The checker goes in `Linearizability.java`, and the test in `JepsenTests.java`, both in the `raft/` folder. Here is the whole test, with the `main` method and the textbook history; run it with `java -cp out JepsenTests`:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class JepsenTests {
+    public static void main(String[] args) {
+        textbook();
+        System.out.println("reads through the log:        " + run(false, false));
+        System.out.println("reads through the log + chaos: " + run(false, true));
+        System.out.println("reads from followers:         " + run(true, false));
+    }
+
+    static void textbook() {
+        var W = Linearizability.Kind.WRITE;
+        var R = Linearizability.Kind.READ;
+        // client 1 writes 5 over [1, 4]; client 2 reads during the write; client 3 reads after it
+        var ok = List.of(new Linearizability.Op(1, W, "5", 1, 4),
+                new Linearizability.Op(2, R, "0", 2, 3),
+                new Linearizability.Op(3, R, "5", 5, 6));
+        var bad = List.of(new Linearizability.Op(1, W, "5", 1, 4),
+                new Linearizability.Op(2, R, "0", 2, 3),
+                new Linearizability.Op(3, R, "0", 5, 6));
+        System.out.println("textbook history: " + Linearizability.check(ok, "0")
+                + "; with a stale read after the write: " + Linearizability.check(bad, "0"));
+    }
+
+    /** Three clients, 20 operations each, on one register "x". Returns the checker's verdict. */
+    static String run(boolean followerReads, boolean chaos) {
+        Cluster c = new Cluster(5, 9, KvStore::new);
+        c.waitForLeader(3000);
+        List<Linearizability.Op> history = new ArrayList<>();
+        long[] clock = {0};
+        for (int k = 0; k < 3; k++) {
+            int client = k;
+            int[] count = {0};
+            Runnable[] next = new Runnable[1];
+            next[0] = () -> {
+                if (count[0]++ == 20) return;
+                boolean write = c.sim.random.nextBoolean();
+                long invoke = ++clock[0];
+                if (!write && followerReads) {
+                    Node follower = null;
+                    for (Node node : c.nodes) if (node.up && node.role != Role.LEADER) follower = node;
+                    String value = ((KvStore) follower.stateMachine).read("x");
+                    history.add(new Linearizability.Op(client, Linearizability.Kind.READ, value, invoke, ++clock[0]));
+                    c.sim.after(1, next[0]);
+                    return;
+                }
+                String value = "v" + client + "-" + count[0];
+                c.submit(write ? "set x " + value : "get x", 300, r -> {
+                    long complete = ++clock[0];
+                    if (write && r.outcome() == Cluster.Outcome.OK) {
+                        history.add(new Linearizability.Op(client, Linearizability.Kind.WRITE, value, invoke, complete));
+                    } else if (write && r.outcome() == Cluster.Outcome.UNKNOWN) {
+                        history.add(new Linearizability.Op(client, Linearizability.Kind.WRITE, value, invoke,
+                                Linearizability.UNKNOWN));
+                    } else if (!write && r.outcome() == Cluster.Outcome.OK) {
+                        String read = r.value().equals("null") ? null : r.value();
+                        history.add(new Linearizability.Op(client, Linearizability.Kind.READ, read, invoke, complete));
+                    }                                    // a failed write or failed read had no effect
+                    c.sim.after(1, next[0]);
+                });
+            };
+            c.sim.after(1, next[0]);
+        }
+        if (chaos) {                                     // cut the leader off, then heal
+            c.sim.after(30, () -> {
+                int l = c.leader().id;
+                c.net.partition(new int[]{l, (l + 1) % 5}, new int[]{(l + 2) % 5, (l + 3) % 5, (l + 4) % 5});
+            });
+            c.sim.after(600, c.net::heal);
+        }
+        c.sim.runFor(5000);
+        long unknown = history.stream().filter(o -> o.complete() == Linearizability.UNKNOWN).count();
+        return history.size() + " ops (" + unknown + " unknown) -> linearizable: "
+                + Linearizability.check(history, null);
+    }
+}
+```
 
 ## What the reports teach
 
